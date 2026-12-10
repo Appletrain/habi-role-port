@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "id": "habi_role_port",
+  "version": "${version}",
+  "name": "哈比列车更多职业移植",
+  "description": "将旧版哈比列车完全自制职业移植到新版 StarRailExpress 的独立扩展包",
+  "authors": [
+    "Mike"
+  ],
+  "license": "GPL-3.0-only",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.habi.roleport.HabiRolePort"
+    ],
+    "client": [
+      "com.habi.roleport.HabiRolePortClient"
+    ],
+    "voicechat": [
+      "com.habi.roleport.voice.HabiRolePortVoicePlugin"
+    ],
+    "cardinal-components": [
+      "com.habi.roleport.role.component.PortComponents",
+      "com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent$Registrar"
+    ]
+  },
+  "custom": {
+    "cardinal-components": [
+      "habi_role_port:shadow_guard",
+      "habi_role_port:vampire",
+      "habi_role_port:werewolf",
+      "habi_role_port:port_silencer",
+      "habi_role_port:instant_killer",
+      "habi_role_port:corrupt_cop",
+      "habi_role_port:ant_man",
+      "habi_role_port:dreamer",
+      "habi_role_port:taotie",
+      "habi_role_port:swallowed",
+      "habi_role_port:blood_servant",
+      "habi_role_port:moon_duel",
+      "habi_role_port:kidnapper"
+    ]
+  },
+  "mixins": [
+    "habi_role_port.mixins.json"
+  ],
+  "depends": {
+    "minecraft": "~1.21.1",
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "habitrain_core": ">=2.1.0",
+    "ratatouille": "*",
+    "starrailexpress": ">=5.0.0",
+    "wathe": "*"
+  },
+  "suggests": {
+    "voicechat": "*"
+  }
+}

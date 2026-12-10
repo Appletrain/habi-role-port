@@ -1,0 +1,41 @@
+{
+  "required": true,
+  "package": "com.habi.roleport.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "AnglerFishingMixin",
+    "BlockForeignRoleRegisterMixin",
+    "ClearMindedPotionDropMixin",
+    "ClearMindedPotionPlayerDropMixin",
+    "ConcussionFakeBodySyncMixin",
+    "CorruptCopGunSuppressorMixin",
+    "CorruptCopTracerServerMixin",
+    "ForceKillContextMixin",
+    "InstantKillerKnifeChargeMixin",
+    "MoonDuelDamageMixin",
+    "ReplayDeathReasonTranslationMixin",
+    "SedativeHandkerchiefItemUseMixin",
+    "ShopEntryInstantEffectMixin",
+    "SilencedEntitySoundMixin",
+    "SilencedMoodMixin",
+    "VampireHandcuffEffectMixin",
+    "VampireHandcuffImmunityMixin",
+    "WerewolfRevolverPickupMixin"
+  ],
+  "client": [
+    "client.PortRoleInventoryScreenMixin",
+    "client.VampireInstinctImmunityMixin",
+    "client.PortInstinctHighlightMixin",
+    "client.SedativeHandkerchiefChatHudMixin",
+    "client.SedativeHandkerchiefInputMixin",
+    "client.SedativeHandkerchiefOverlayMixin",
+    "client.SilencedSoundManagerMixin",
+    "client.SwallowedInstinctHighlightMixin",
+    "client.SwallowedPlayerChatHudMixin",
+    "client.SwallowedPlayerScreenMixin",
+    "client.SwallowedRoleNameHudMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

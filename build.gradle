@@ -1,0 +1,271 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenLocal()
+    def ghUser = providers.gradleProperty("gpr.user").orNull ?: System.getenv("GITHUB_ACTOR")
+    def ghToken = providers.gradleProperty("gpr.key").orNull ?: System.getenv("GITHUB_TOKEN")
+    if (ghUser && ghToken) {
+        maven {
+            name = "AppletrainSRE"
+            url = uri("https://maven.pkg.github.com/Appletrain/star-rail-express")
+            credentials {
+                username = ghUser
+                password = ghToken
+            }
+            content { includeGroup "org.agmas" }
+        }
+        maven {
+            name = "AppletrainCore"
+            url = uri("https://maven.pkg.github.com/Appletrain/StarRail-Express-Further-modifications")
+            credentials {
+                username = ghUser
+                password = ghToken
+            }
+            content { includeGroup "com.habitrain.core" }
+        }
+    }
+    maven { url = uri('https://maven.aliyun.com/repository/public/') }
+    mavenCentral()
+    maven { url = uri("https://maven.ladysnake.org/releases") }
+    maven { url = uri("https://api.modrinth.com/maven") }
+    maven { url = uri("https://maven.terraformersmc.com/releases/") }
+    maven { url = uri("https://maven.maxhenkel.de/releases") }
+    flatDir { dirs = ["libs"] }
+}
+
+def resolveVendorJar = { String filename ->
+    def propDir = providers.gradleProperty("appletrainSharedLibs").orNull
+    def envDir = System.getenv("APPLETRAIN_SHARED_LIBS")
+    def candidates = [
+            propDir ? file("${propDir}/${filename}") : null,
+            envDir ? file("${envDir}/${filename}") : null,
+            file("libs/${filename}"),
+            rootProject.file("../../shared-libs/${filename}"),
+            file("../libs/${filename}")
+    ].findAll { it != null }
+    return candidates.find { it.isFile() }
+}
+
+def resolveLocalSreJar() {
+    def local = fileTree(dir: 'libs', include: ["star_rail_express-${project.sre_version}.jar"])
+            .matching { exclude '*-sources.jar', '*-dev.jar', '*-javadoc.jar' }
+            .files
+    return local.isEmpty() ? null : local.first()
+}
+
+def resolveLocalCoreJar() {
+    def local = fileTree(dir: 'libs', include: ["habitrain_core-${project.core_version}.jar"])
+            .matching { exclude '*-sources.jar', '*-dev.jar', '*-javadoc.jar' }
+            .files
+    return local.isEmpty() ? null : local.first()
+}
+
+def localSreJar = resolveLocalSreJar()
+def localCoreJar = resolveLocalCoreJar()
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    // StarRailExpress (Scheme A: local libs override, otherwise Maven :dev named classifier)
+    if (localSreJar != null) {
+        modImplementation files(localSreJar)
+    } else {
+        implementation("org.agmas:star_rail_express:${project.sre_version}:dev") { transitive = false }
+    }
+
+    // Habitrain Core (Scheme A: local libs override, otherwise Maven)
+    if (localCoreJar != null) {
+        modImplementation files(localCoreJar)
+    } else {
+        modImplementation("com.habitrain.core:habitrain_core:${project.core_version}") { transitive = false }
+    }
+
+    ['wathe-1.3.2.jar', 'ratatouille-1.4.3-1.21.1.jar'].each { jarName ->
+        def resolved = resolveVendorJar(jarName)
+        if (resolved != null) {
+            modCompileOnly files(resolved)
+        } else {
+            logger.warn("Shared vendor JAR not found: ${jarName} (run workspace sync script or place in shared-libs/)")
+        }
+    }
+
+    // voicechat-fabric 2.6.18 对应的公开插件 API 仍为 2.6.0。
+    modCompileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
+
+    modImplementation("org.ladysnake.cardinal-components-api:cardinal-components-base:${project.cca_version}") { transitive = false }
+    modImplementation("org.ladysnake.cardinal-components-api:cardinal-components-entity:${project.cca_version}") { transitive = false }
+    modImplementation("org.ladysnake.cardinal-components-api:cardinal-components-world:${project.cca_version}") { transitive = false }
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.10.2"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.10.2"
+    testRuntimeOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
+}
+
+processResources {
+    def version = project.version
+    inputs.property "version", version
+    filesMatching("fabric.mod.json") {
+        // Avoid Groovy expand on nested class `$Registrar` entries.
+        filter { String line -> line.replace('${version}', version.toString()) }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = "UTF-8"
+    it.options.compilerArgs += ["-Xlint:unchecked"]
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+def baseArchiveName = project.archives_base_name
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${baseArchiveName}" }
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
+
+def licenseFile = file("LICENSE")
+def zhLangFile = file("src/main/resources/assets/habi_role_port/lang/zh_cn.json")
+def enLangFile = file("src/main/resources/assets/habi_role_port/lang/en_us.json")
+def mixinsJsonFile = file("src/main/resources/habi_role_port.mixins.json")
+def fabricModJsonFile = file("src/main/resources/fabric.mod.json")
+def mixinSourceDir = file("src/main/java/com/habi/roleport/mixin")
+
+tasks.register("validateResources") {
+    group = "verification"
+    description = "Validates LICENSE, lang files, mixins JSON, and fabric.mod.json."
+    inputs.files(licenseFile, zhLangFile, enLangFile, mixinsJsonFile, fabricModJsonFile)
+    inputs.dir(mixinSourceDir)
+    doLast {
+        if (!licenseFile.exists() || licenseFile.length() == 0L) {
+            throw new GradleException("Missing or empty LICENSE file: ${licenseFile}")
+        }
+        def slurper = new groovy.json.JsonSlurper()
+        def readUtf8NoBom = { File f ->
+            byte[] bytes = f.bytes
+            if (bytes.length >= 3 && bytes[0] == (byte) 0xEF && bytes[1] == (byte) 0xBB && bytes[2] == (byte) 0xBF) {
+                throw new GradleException("UTF-8 BOM detected in ${f}")
+            }
+            return new String(bytes, "UTF-8")
+        }
+
+        def zhMap = slurper.parseText(readUtf8NoBom(zhLangFile)) as Map
+        def enMap = slurper.parseText(readUtf8NoBom(enLangFile)) as Map
+        if (zhMap.keySet() != enMap.keySet()) {
+            def onlyZh = zhMap.keySet() - enMap.keySet()
+            def onlyEn = enMap.keySet() - zhMap.keySet()
+            throw new GradleException("Lang key mismatch! onlyZh=${onlyZh}, onlyEn=${onlyEn}")
+        }
+        def phPattern = java.util.regex.Pattern.compile(/%(?:\d+\$)?[sd]/)
+        def extractPh = { String s ->
+            def m = phPattern.matcher(s)
+            def list = []
+            while (m.find()) { list.add(m.group()) }
+            return list
+        }
+        zhMap.each { k, v ->
+            def p1 = extractPh(v.toString())
+            def p2 = extractPh(enMap[k].toString())
+            if (p1 != p2) {
+                throw new GradleException("Placeholder mismatch for ${k}: zh=${p1}, en=${p2}")
+            }
+        }
+
+        def mixinsJson = slurper.parseText(readUtf8NoBom(mixinsJsonFile)) as Map
+        def defaultReq = mixinsJson.injectors?.defaultRequire
+        if (defaultReq != 1) {
+            throw new GradleException("habi_role_port.mixins.json injectors.defaultRequire must be 1, found: ${defaultReq}")
+        }
+        def allMixins = []
+        allMixins.addAll(mixinsJson.mixins ?: [])
+        allMixins.addAll(mixinsJson.client ?: [])
+        allMixins.each { String entry ->
+            def targetJava = new File(mixinSourceDir, entry.replace('.', '/') + ".java")
+            if (!targetJava.exists()) {
+                throw new GradleException("Declared mixin does not exist: ${targetJava}")
+            }
+        }
+
+        def modJsonText = readUtf8NoBom(fabricModJsonFile)
+        slurper.parseText(modJsonText)
+        if (modJsonText.contains("HabiRolePortV2")) {
+            throw new GradleException("fabric.mod.json still references deleted HabiRolePortV2")
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn(tasks.named("validateResources"))
+}
+
+// Copy release JAR into workspace dist/ (override with -PappletrainDistDir, fallback to build/release)
+def releaseOutputDir = providers.gradleProperty("appletrainDistDir")
+        .map { file(it) }
+        .orElse(rootProject.file("../../dist").isDirectory()
+                ? rootProject.file("../../dist")
+                : layout.buildDirectory.dir("release").get().asFile)
+
+tasks.register("copyReleaseJar", Copy) {
+    dependsOn(tasks.named("remapJar"))
+    outputs.upToDateWhen { false }
+    from(tasks.named("remapJar").flatMap { it.archiveFile })
+    into(releaseOutputDir)
+}
+
+tasks.named("assemble").configure {
+    dependsOn(tasks.named("copyReleaseJar"))
+}
+
+tasks.named("build").configure {
+    dependsOn(tasks.named("copyReleaseJar"))
+}
+
+publishing {
+    publications {
+        create("mavenJava", MavenPublication) {
+            artifactId = project.archives_base_name
+            from components.java
+        }
+    }
+
+    repositories {
+        mavenLocal()
+        def ghActor = System.getenv("GITHUB_ACTOR")
+        def ghToken = System.getenv("GITHUB_TOKEN")
+        if (ghActor && ghToken) {
+            def ghOwner = providers.gradleProperty("appletrainMavenOwner").orElse("Appletrain").get()
+            def ghRepo = providers.gradleProperty("appletrainMavenRepo").orElse("habi-role-port").get()
+            maven {
+                name = "GitHubPackages"
+                url = uri("https://maven.pkg.github.com/${ghOwner}/${ghRepo}")
+                credentials {
+                    username = ghActor
+                    password = ghToken
+                }
+            }
+        }
+    }
+}

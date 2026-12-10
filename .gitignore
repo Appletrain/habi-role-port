@@ -1,0 +1,32 @@
+# Build & local caches
+.gradle/
+build/
+out/
+run/
+logs/
+dist/
+
+# Dependencies & local JARs (never commit vendor or release JARs)
+libs/
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.class
+
+# Backups & archives
+_backup/
+_archive/
+__pycache__/
+*.bak
+*.bak-*
+src-before-*/
+*.log
+
+# IDE & personal AI tool configs
+.idea/
+.vscode/
+.claude/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db

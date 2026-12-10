@@ -1,0 +1,12 @@
+{
+  "corrupt_cop_moment_music": {
+    "sounds": [
+      { "name": "habi_role_port:corrupt_cop_moment_music", "stream": true }
+    ]
+  },
+  "moon_duel_music": {
+    "sounds": [
+      { "name": "habi_role_port:moon_duel_music", "stream": true }
+    ]
+  }
+}

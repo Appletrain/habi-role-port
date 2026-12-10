@@ -1,0 +1,214 @@
+package com.habi.roleport.role.component.taotie;
+
+import com.habi.roleport.HabiRolePort;
+import com.habi.roleport.role.component.PortComponents;
+import io.wifi.starrailexpress.api.RoleComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
+import io.wifi.starrailexpress.compat.TrainVoicePlugin;
+import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.game.GameUtils;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.NotNull;
+import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
+
+import java.util.UUID;
+
+/** 被饕餮吞噬状态：同步给本人供客户端屏蔽聊天/视角/高亮使用。 */
+public class SwallowedPlayerComponent implements RoleComponent, ServerTickingComponent {
+    public static final int DIGESTION_TIME = GameConstants.getInTicks(3, 0);
+    public static final int COUNTDOWN_NOTICE_TICKS = GameConstants.getInTicks(0, 30);
+
+    private final Player player;
+    private boolean isSwallowed;
+    private UUID swallowedBy;
+    private int swallowedTicks;
+    private boolean hasBeenDigested;
+
+    public SwallowedPlayerComponent(Player player) {
+        this.player = player;
+    }
+
+    @Override
+    public Player getPlayer() {
+        return player;
+    }
+
+    @Override
+    public void init() {
+        isSwallowed = false;
+        swallowedBy = null;
+        swallowedTicks = 0;
+        hasBeenDigested = false;
+        sync();
+    }
+
+    @Override
+    public void clear() {
+        if (isSwallowed) {
+            release(player.position());
+        } else {
+            init();
+        }
+    }
+
+    public void sync() {
+        if (!player.level().isClientSide) {
+            PortComponents.sync(PortComponents.SWALLOWED, player);
+        }
+    }
+
+    public boolean isSwallowed() {
+        return isSwallowed;
+    }
+
+    public UUID getSwallowedBy() {
+        return swallowedBy;
+    }
+
+    public void setSwallowed(UUID taotieUuid) {
+        isSwallowed = true;
+        swallowedBy = taotieUuid;
+        swallowedTicks = 0;
+        hasBeenDigested = false;
+        if (player instanceof ServerPlayer serverPlayer && player.level() instanceof ServerLevel world) {
+            serverPlayer.setGameMode(GameType.SPECTATOR);
+            Player taotie = world.getPlayerByUUID(taotieUuid);
+            if (taotie != null) {
+                serverPlayer.teleportTo(
+                        world,
+                        taotie.getX(),
+                        taotie.getY(),
+                        taotie.getZ(),
+                        serverPlayer.getYRot(),
+                        serverPlayer.getXRot());
+                serverPlayer.setCamera(taotie);
+            }
+        }
+        sync();
+    }
+
+    public void release(Vec3 position) {
+        if (!isSwallowed) {
+            return;
+        }
+        isSwallowed = false;
+        swallowedBy = null;
+        swallowedTicks = 0;
+        hasBeenDigested = false;
+        sync();
+        if (player instanceof ServerPlayer serverPlayer && player.level() instanceof ServerLevel world) {
+            serverPlayer.teleportTo(
+                    world, position.x, position.y, position.z, serverPlayer.getYRot(), serverPlayer.getXRot());
+            serverPlayer.setGameMode(GameType.ADVENTURE);
+            serverPlayer.setCamera(serverPlayer);
+            try {
+                TrainVoicePlugin.resetPlayer(serverPlayer.getUUID());
+            } catch (RuntimeException e) {
+                HabiRolePort.LOGGER.warn("[taotie] TrainVoicePlugin.resetPlayer failed on release", e);
+            }
+        }
+    }
+
+    public void clearAfterDeath() {
+        if (!isSwallowed) {
+            return;
+        }
+        isSwallowed = false;
+        swallowedBy = null;
+        swallowedTicks = 0;
+        hasBeenDigested = false;
+        if (player instanceof ServerPlayer serverPlayer) {
+            serverPlayer.setCamera(serverPlayer);
+        }
+        sync();
+    }
+
+    @Override
+    public void serverTick() {
+        if (!isSwallowed || hasBeenDigested) {
+            return;
+        }
+        if (!(player instanceof ServerPlayer sp) || !(player.level() instanceof ServerLevel world)) {
+            return;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
+        if (game == null || !game.isRunning()) {
+            release(player.position());
+            return;
+        }
+        Player taotie = swallowedBy == null ? null : world.getPlayerByUUID(swallowedBy);
+        if (taotie == null || !GameUtils.isPlayerAliveAndSurvival(taotie)) {
+            release(player.position());
+            return;
+        }
+        sp.teleportTo(world, taotie.getX(), taotie.getY(), taotie.getZ(), sp.getYRot(), sp.getXRot());
+        if (sp.getCamera() != taotie) {
+            sp.setCamera(taotie);
+        }
+        swallowedTicks++;
+        var role = game.getRole(player);
+        boolean digestible =
+                role != null && (role.isInnocent() || role.isVigilanteTeam()) && !role.isNeutrals();
+        int remainingTicks = DIGESTION_TIME - swallowedTicks;
+        if (digestible
+                && remainingTicks > 0
+                && remainingTicks <= COUNTDOWN_NOTICE_TICKS
+                && remainingTicks % 20 == 0) {
+            sp.displayClientMessage(
+                    Component.translatable(
+                            "message.habi_role_port.taotie.digestion_countdown",
+                            remainingTicks / 20),
+                    true);
+        }
+        if (digestible && swallowedTicks >= DIGESTION_TIME) {
+            hasBeenDigested = true;
+            isSwallowed = false;
+            swallowedBy = null;
+            swallowedTicks = 0;
+            sync();
+
+            // 必须先脱离旁观态并复位视角，GameMode.killPlayer 才会走完整死亡广播/掉落/死人语音/回放。
+            sp.setCamera(sp);
+            sp.setGameMode(GameType.ADVENTURE);
+            PortComponents.TAOTIE.get(taotie).removeSwallowedPlayer(sp, false);
+            GameUtils.forceKillPlayer(sp, false, taotie, HabiRolePort.id("digested"));
+            taotie.playSound(SoundEvents.PLAYER_BURP, 1.0F, 1.0F);
+        }
+    }
+
+    @Override
+    public void writeToNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        writeToSyncNbt(tag, registryLookup);
+    }
+
+    @Override
+    public void readFromNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
+        readFromSyncNbt(tag, registryLookup);
+    }
+
+    @Override
+    public void writeToSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        tag.putBoolean("isSwallowed", isSwallowed);
+        tag.putInt("swallowedTicks", swallowedTicks);
+        tag.putBoolean("hasBeenDigested", hasBeenDigested);
+        if (swallowedBy != null) {
+            tag.putUUID("swallowedBy", swallowedBy);
+        }
+    }
+
+    @Override
+    public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        isSwallowed = tag.getBoolean("isSwallowed");
+        swallowedTicks = tag.getInt("swallowedTicks");
+        hasBeenDigested = tag.getBoolean("hasBeenDigested");
+        swallowedBy = tag.contains("swallowedBy") ? tag.getUUID("swallowedBy") : null;
+    }
+}

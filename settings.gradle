@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories {
+        maven {
+            name = 'Fabric'
+            url = 'https://maven.fabricmc.net/'
+        }
+        maven { url = uri('https://maven.aliyun.com/repository/public/') }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+rootProject.name = "habi_role_port"
+
+
+// 注释掉includeBuild，因为我们现在使用本地jar文件
+// includeBuild("StarRail-Express-Further-modifications")
