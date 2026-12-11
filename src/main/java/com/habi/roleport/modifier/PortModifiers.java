@@ -373,7 +373,7 @@ public final class PortModifiers {
                 RoleUtils.changeRole(p, TMMRoles.KILLER);
                 SREPlayerShopComponent.KEY.get(p).setBalance(0);
                 // 仅发放短管散弹枪，不发 BLACKOUT 商店即时触发占位物。
-                p.getInventory().add(ModItems.SHORT_SHOTGUN.getDefaultInstance());
+                RoleUtils.giveOrDropItem(p, ModItems.SHORT_SHOTGUN.getDefaultInstance());
                 p.displayClientMessage(
                         Component.translatable("message.habi_role_port.insurgent.revived")
                                 .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD),

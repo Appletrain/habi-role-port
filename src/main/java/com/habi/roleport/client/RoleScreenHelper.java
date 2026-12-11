@@ -1,5 +1,6 @@
 package com.habi.roleport.client;
 
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
@@ -55,7 +56,7 @@ public class RoleScreenHelper<T> {
             return;
         }
         Screen screenAsScreen = (Screen) screen;
-        int y = (screenAsScreen.height - 32) / 2;
+        int y = InventoryShopLayoutAccess.centerY(screenAsScreen);
         int x = screenAsScreen.width / 2;
         if (extraDrawer != null) {
             extraDrawer.accept(context, new Point(x, y));

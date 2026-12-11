@@ -1,5 +1,7 @@
 package com.habi.roleport.role.event;
 
+import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
+import io.wifi.starrailexpress.event.AllowPlayerMarked;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,6 +22,7 @@ public final class PortTargetFinders {
         AABB box = new AABB(eye, eye.add(look.scale(range))).inflate(1.0);
         List<ServerPlayer> nearby = level.getPlayers(p -> p != player
                 && GameUtils.isPlayerAliveAndSurvival(p)
+                && isTargetAllowed(player, p)
                 && p.distanceTo(player) <= range
                 && box.intersects(p.getBoundingBox()));
         ServerPlayer best = null;
@@ -44,7 +47,7 @@ public final class PortTargetFinders {
         Player best = null;
         double bestD = Double.MAX_VALUE;
         for (Player other : player.level().players()) {
-            if (other == player || !GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (other == player || !GameUtils.isPlayerAliveAndSurvival(other) || !isTargetAllowed(player, other)) {
                 continue;
             }
             Vec3 pos = other.position().add(0, other.getEyeHeight() / 2, 0);
@@ -55,6 +58,16 @@ public final class PortTargetFinders {
             }
         }
         return best;
+    }
+
+    public static boolean isTargetAllowed(ServerPlayer self, Player target) {
+        if (self == null || target == null) {
+            return false;
+        }
+        if (SkillTargetGuardApi.isServerTargetBlocked(self, target.getUUID())) {
+            return false;
+        }
+        return AllowPlayerMarked.EVENT.invoker().allowMarked(self, target);
     }
 
     private static double distanceToLine(Vec3 point, Vec3 start, Vec3 end) {

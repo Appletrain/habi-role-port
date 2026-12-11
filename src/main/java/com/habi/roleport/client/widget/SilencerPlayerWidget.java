@@ -3,6 +3,9 @@ package com.habi.roleport.client.widget;
 import com.habi.roleport.net.payload.SilencerSelectC2SPacket;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.silencer.SilencerPlayerComponent;
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess;
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess.CustomSeatState;
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess.SeatBadgeKind;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -10,6 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.GameType;
 import org.agmas.noellesroles.init.ModEffects;
 
 import java.util.UUID;
@@ -38,6 +42,27 @@ public class SilencerPlayerWidget extends AbstractRolePlayerWidget {
                         ClientPlayNetworking.send(new SilencerSelectC2SPacket(targetId));
                     }
                 });
+        syncCustomSeatState();
+    }
+
+    public void syncCustomSeatState() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        SilencerPlayerComponent comp = PortComponents.SILENCER.get(player);
+        boolean dead = targetPlayer.getGameMode() != GameType.ADVENTURE;
+        boolean cool = comp != null && comp.isMarkCooldown();
+        boolean marked = !dead && comp != null
+                && comp.hasMarkedTarget()
+                && targetPlayer.getProfile().getId().equals(comp.getMarkedTargetUuid());
+        boolean dimmed = dead || (cool && !marked) || player.hasEffect(ModEffects.SAFE_TIME);
+        InventoryShopLayoutAccess.setCustomSeatState(this, new CustomSeatState(
+                dead ? SeatBadgeKind.DEAD : (marked ? SeatBadgeKind.MARKED : SeatBadgeKind.NONE),
+                marked ? Component.translatable("inventory.habitrain_core.player_strip.badge.marked") : null,
+                marked ? Component.translatable("widget.general.select") : null,
+                dimmed
+        ));
     }
 
     @Override
@@ -52,7 +77,7 @@ public class SilencerPlayerWidget extends AbstractRolePlayerWidget {
                 && comp.hasMarkedTarget()
                 && targetPlayer.getProfile().getId().equals(comp.getMarkedTargetUuid());
 
-        boolean clickable = !cool || marked;
+        boolean clickable = !player.hasEffect(ModEffects.SAFE_TIME) && (!cool || marked);
         if (clickable) {
             renderUnlockedAvatar(context, mouseX, mouseY, delta);
             if (marked) {

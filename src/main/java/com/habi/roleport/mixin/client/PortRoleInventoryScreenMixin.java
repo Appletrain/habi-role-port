@@ -6,6 +6,7 @@ import com.habi.roleport.client.widget.InstantKillerPlayerWidget;
 import com.habi.roleport.client.widget.SilencerPlayerWidget;
 import com.habi.roleport.role.catalog.InstantKillerRole;
 import com.habi.roleport.role.catalog.SilencerRole;
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedHandledScreen;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import net.minecraft.client.Minecraft;
@@ -75,7 +76,7 @@ public abstract class PortRoleInventoryScreenMixin extends LimitedHandledScreen<
                     InstantKillerRole.INSTANCE,
                     this::createInstantKillerWidget,
                     TEXT_PROVIDER,
-                    (ctx, pt) -> drawHint(ctx, pt, "hud.habi_role_port.instant_killer.player_selection", Color.CYAN),
+                    (ctx, pt) -> drawHint(this, ctx, pt, "hud.habi_role_port.instant_killer.player_selection", 0xFF6AD9E8),
                     this::getEligiblePlayers);
         }
         return instantKillerHelper;
@@ -89,7 +90,7 @@ public abstract class PortRoleInventoryScreenMixin extends LimitedHandledScreen<
                     SilencerRole.INSTANCE,
                     this::createSilencerWidget,
                     TEXT_PROVIDER,
-                    (ctx, pt) -> drawHint(ctx, pt, "hud.habi_role_port.silencer.player_selection", Color.GRAY),
+                    (ctx, pt) -> drawHint(this, ctx, pt, "hud.habi_role_port.silencer.player_selection", 0xFFD9C79E),
                     this::getEligiblePlayers);
         }
         return silencerHelper;
@@ -112,11 +113,16 @@ public abstract class PortRoleInventoryScreenMixin extends LimitedHandledScreen<
     }
 
     @Unique
-    private static void drawHint(GuiGraphics context, Point point, String key, Color color) {
-        Minecraft client = Minecraft.getInstance();
+    private static void drawHint(net.minecraft.client.gui.screens.Screen screen,
+                                 GuiGraphics context, Point point, String key, int argbColor) {
         Component text = Component.translatable(key);
+        if (InventoryShopLayoutAccess.isStripManagedScreen(screen)) {
+            InventoryShopLayoutAccess.registerSelectionHint(screen, text, argbColor);
+            return;
+        }
+        Minecraft client = Minecraft.getInstance();
         int textWidth = client.font.width(text);
-        context.drawString(client.font, text, point.x - textWidth / 2, point.y + 40, color.getRGB());
+        context.drawString(client.font, text, point.x - textWidth / 2, point.y + 40, argbColor);
     }
 
     @Unique
@@ -134,11 +140,30 @@ public abstract class PortRoleInventoryScreenMixin extends LimitedHandledScreen<
 
     @Inject(method = "render", at = @At("HEAD"))
     private void habi$onRender(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+        habi$syncRoleSeatStates();
         getInstantKillerHelper().onRender(context, this);
         getSilencerHelper().onRender(context, this);
     }
 
-    @Inject(method = "init", at = @At("HEAD"))
+    @Unique
+    private void habi$syncRoleSeatStates() {
+        if (instantKillerHelper != null && instantKillerHelper.isRoleActive()) {
+            for (Button btn : instantKillerHelper.getPaginationHelper().getManagedPlayerWidgets()) {
+                if (btn instanceof InstantKillerPlayerWidget ikw) {
+                    ikw.syncCustomSeatState();
+                }
+            }
+        }
+        if (silencerHelper != null && silencerHelper.isRoleActive()) {
+            for (Button btn : silencerHelper.getPaginationHelper().getManagedPlayerWidgets()) {
+                if (btn instanceof SilencerPlayerWidget spw) {
+                    spw.syncCustomSeatState();
+                }
+            }
+        }
+    }
+
+    @Inject(method = "init", at = @At("TAIL"))
     private void habi$onInit(CallbackInfo ci) {
         if (instantKillerHelper != null) {
             instantKillerHelper.getPaginationHelper().clearManagedWidgets(this);

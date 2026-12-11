@@ -184,11 +184,11 @@ public class MoonDuelWorldComponent
 
         SREArmorPlayerComponent.KEY.get(vampire).giveArmor();
         PortKnives.giveFreshKnife(vampire);
-        vampire.getInventory().add(TMMItems.LOCKPICK.getDefaultInstance());
+        org.agmas.noellesroles.utils.RoleUtils.giveOrDropItem(vampire, TMMItems.LOCKPICK.getDefaultInstance());
 
         PortKnives.giveFreshKnife(werewolf);
-        werewolf.getInventory().add(TMMItems.LOCKPICK.getDefaultInstance());
-        werewolf.getInventory().add(ModItems.ONCE_REVOLVER.getDefaultInstance());
+        org.agmas.noellesroles.utils.RoleUtils.giveOrDropItem(werewolf, TMMItems.LOCKPICK.getDefaultInstance());
+        org.agmas.noellesroles.utils.RoleUtils.giveOrDropItem(werewolf, ModItems.ONCE_REVOLVER.getDefaultInstance());
 
         WorldModifierComponent modifiers = WorldModifierComponent.KEY.get(level);
         if (modifiers != null && SEModifiers.FEATHER != null) {

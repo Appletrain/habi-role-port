@@ -215,10 +215,7 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         taotieMomentActive = true;
         taotieMomentTicks = TAOTIE_MOMENT_DURATION;
         if (player instanceof ServerPlayer sp) {
-            ItemStack crowbar = TMMItems.CROWBAR.getDefaultInstance();
-            if (!sp.getInventory().add(crowbar)) {
-                sp.drop(crowbar, false);
-            }
+            org.agmas.noellesroles.utils.RoleUtils.giveOrDropItem(sp, TMMItems.CROWBAR.getDefaultInstance());
         }
         if (player.level() instanceof ServerLevel world) {
             Component title = Component.translatable("message.habi_role_port.taotie.moment_title")

@@ -42,14 +42,14 @@ public final class PortKnives {
     /** 把耐久刀塞进玩家背包（满则掉落）。 */
     public static void giveFreshKnife(Player player) {
         ItemStack knife = freshKnife();
-        if (!tryInsert(player, knife) && !player.getInventory().add(knife)) {
+        if (!tryInsert(player, knife)) {
             player.drop(knife, false);
         }
     }
 
     public static void giveNamedFreshKnife(Player player, Component name) {
         ItemStack knife = namedFreshKnife(name);
-        if (!tryInsert(player, knife) && !player.getInventory().add(knife)) {
+        if (!tryInsert(player, knife)) {
             player.drop(knife, false);
         }
     }

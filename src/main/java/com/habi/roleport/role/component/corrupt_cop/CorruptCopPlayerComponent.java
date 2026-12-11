@@ -171,12 +171,23 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
     }
 
     private void giveIfMissing(Item item) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+        for (int i = 0; i < 9; i++) {
             if (player.getInventory().getItem(i).is(item)) {
                 return;
             }
         }
-        player.addItem(new ItemStack(item));
+        ItemStack existing = ItemStack.EMPTY;
+        for (int i = 9; i < player.getInventory().getContainerSize(); i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.is(item)) {
+                player.getInventory().setItem(i, ItemStack.EMPTY);
+                if (existing.isEmpty()) {
+                    existing = s;
+                }
+            }
+        }
+        org.agmas.noellesroles.utils.RoleUtils.giveOrDropItem(
+                player, existing.isEmpty() ? new ItemStack(item) : existing);
     }
 
     public void onKill() {

@@ -73,10 +73,7 @@ public final class PortShops {
             public boolean onBuy(@NotNull Player player) {
                 ItemStack rod = createAnglerRodTemplate(tier, color);
                 applyLureEnchant(player.registryAccess(), rod);
-                if (!player.getInventory().add(rod)) {
-                    player.drop(rod, false);
-                }
-                return true;
+                return io.wifi.starrailexpress.util.SREItemUtils.insertStackInFreeSlot(player, rod);
             }
         };
     }
@@ -340,10 +337,7 @@ public final class PortShops {
                         DataComponents.CUSTOM_NAME,
                         Component.translatable("item.habi_role_port.blood_servant.once_knife")
                                 .withStyle(ChatFormatting.RED));
-                if (!player.getInventory().add(knife)) {
-                    player.drop(knife, false);
-                }
-                return true;
+                return io.wifi.starrailexpress.util.SREItemUtils.insertStackInFreeSlot(player, knife);
             }
         };
         return List.of(
@@ -406,11 +400,8 @@ public final class PortShops {
         return new ShopEntry(sedativeHandkerchiefItem(), 120, ShopEntry.Type.TOOL) {
             @Override
             public boolean onBuy(@NotNull Player player) {
-                ItemStack item = sedativeHandkerchiefItem();
-                if (!player.getInventory().add(item)) {
-                    player.drop(item, false);
-                }
-                return true;
+                return io.wifi.starrailexpress.util.SREItemUtils.insertStackInFreeSlot(
+                        player, sedativeHandkerchiefItem());
             }
         };
     }

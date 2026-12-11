@@ -1,8 +1,11 @@
 package com.habi.roleport.role.component.silencer;
 
+import com.habi.roleport.role.catalog.SilencerRole;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
+import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -67,6 +70,14 @@ public class SilencerPlayerComponent implements RoleComponent, ServerTickingComp
         sync();
     }
 
+    public void clearMarkAndCooldown() {
+        markedTargetUuid = null;
+        markedTargetName = null;
+        markTicksRemaining = 0;
+        markCooldownRemaining = 0;
+        sync();
+    }
+
     public boolean isMarkCooldown() {
         return markCooldownRemaining > 0;
     }
@@ -86,6 +97,30 @@ public class SilencerPlayerComponent implements RoleComponent, ServerTickingComp
     @Override
     public void serverTick() {
         boolean shouldSync = false;
+        if (markedTargetUuid != null && player instanceof ServerPlayer sp) {
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
+            boolean casterValid = game != null
+                    && game.isRunning()
+                    && SilencerRole.INSTANCE != null
+                    && game.isRole(sp, SilencerRole.INSTANCE)
+                    && GameUtils.isPlayerAliveAndSurvival(sp);
+            ServerPlayer target = sp.getServer() != null
+                    ? sp.getServer().getPlayerList().getPlayer(markedTargetUuid)
+                    : null;
+            boolean targetValid = target != null
+                    && target.level() == sp.level()
+                    && GameUtils.isPlayerAliveAndSurvival(target)
+                    && !PortComponents.SWALLOWED.get(target).isSwallowed();
+            if (!casterValid || !targetValid) {
+                markedTargetUuid = null;
+                markedTargetName = null;
+                markTicksRemaining = 0;
+                if (!targetValid) {
+                    markCooldownRemaining = 0;
+                }
+                shouldSync = true;
+            }
+        }
         if (markTicksRemaining > 0) {
             markTicksRemaining--;
             if (markTicksRemaining <= 0) {

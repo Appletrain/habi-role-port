@@ -136,10 +136,7 @@ public class ShadowGuardPlayerComponent implements RoleComponent, ServerTickingC
             tag.putBoolean("shadow_guard_hoe", true);
             hoe.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
 
-            if (!RoleUtils.insertStackInFreeSlot(serverPlayer, hoe)
-                    && !serverPlayer.getInventory().add(hoe)) {
-                serverPlayer.drop(hoe, false);
-            }
+            RoleUtils.giveOrDropItem(serverPlayer, hoe);
         } catch (RuntimeException e) {
             HabiRolePort.LOGGER.error("[shadow_guard] failed to give knockback hoe", e);
         }

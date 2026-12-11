@@ -67,10 +67,7 @@ public final class CorruptCopEventHandler {
                 if (handcuffItem == null || handcuffItem.isEmpty()) {
                     return InteractionResult.FAIL;
                 }
-                ItemStack copy = handcuffItem.copy();
-                if (!RoleUtils.insertStackInFreeSlot(sp, copy) && !sp.getInventory().add(copy)) {
-                    sp.drop(copy, false);
-                }
+                RoleUtils.giveOrDropItem(sp, handcuffItem);
                 sp.displayClientMessage(
                         Component.translatable("item.noellesroles.handcuffs.put_off", target.getName())
                                 .withStyle(ChatFormatting.GREEN),

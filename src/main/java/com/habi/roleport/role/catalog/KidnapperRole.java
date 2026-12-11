@@ -50,10 +50,7 @@ public final class KidnapperRole {
             if (role.equals(INSTANCE)) {
                 var sedativeHandkerchief = PortShops.createSedativeHandkerchief();
                 if (!sedativeHandkerchief.isEmpty()) {
-                    boolean added = player.getInventory().add(sedativeHandkerchief);
-                    if (!added) {
-                        player.spawnAtLocation(sedativeHandkerchief, 1.0F);
-                    }
+                    org.agmas.noellesroles.utils.RoleUtils.giveOrDropItem(player, sedativeHandkerchief);
                     player.displayClientMessage(
                             Component.translatable("message.habi_role_port.kidnapper.sedative_given")
                                     .withStyle(ChatFormatting.LIGHT_PURPLE),

@@ -1,5 +1,6 @@
 package com.habi.roleport.client;
 
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -10,7 +11,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 
-/** 背包玩家头像分页（对齐 noellesroles PlayerPaginationHelper）。 */
+/** 背包玩家头像分页（优先对接 habitrain-core 横向滚轮乘员坐席条，回退时对齐无碰撞偏移）。 */
 public class PlayerPaginationHelper<T> {
     private static final int PLAYERS_PER_PAGE = 8;
 
@@ -52,6 +53,9 @@ public class PlayerPaginationHelper<T> {
     }
 
     public void drawPagination(GuiGraphics context, Screen screen, int centerY) {
+        if (InventoryShopLayoutAccess.isStripManagedScreen(screen)) {
+            return;
+        }
         int totalPages = getTotalPages();
         if (totalPages > 1) {
             Component pageText =
@@ -61,22 +65,37 @@ public class PlayerPaginationHelper<T> {
                     Minecraft.getInstance().font,
                     pageText,
                     screen.width / 2 - pageTextWidth / 2,
-                    centerY + 120,
+                    InventoryShopLayoutAccess.centerY(screen) + 120,
                     Color.WHITE.getRGB());
         }
     }
 
     public void addPageWidgets(Screen screen) {
-        int totalPages = getTotalPages();
-        if (totalPages == 0) {
+        InventoryShopLayoutAccess.reserveRoleSelection(screen);
+        if (playerEntries.isEmpty()) {
             return;
         }
+        if (InventoryShopLayoutAccess.isStripManagedScreen(screen)) {
+            int y = InventoryShopLayoutAccess.playerStripTop(screen) + 12;
+            int x = screen.width / 2;
+            for (int i = 0; i < playerEntries.size(); i++) {
+                Button playerWidget = widgetCreator.createWidget(x, y, playerEntries.get(i), i);
+                if (playerWidget != null) {
+                    playerWidget.visible = false;
+                    managedPlayerWidgets.add(playerWidget);
+                }
+            }
+            InventoryShopLayoutAccess.trackRoleWidgets(screen, managedPlayerWidgets);
+            return;
+        }
+
+        int totalPages = getTotalPages();
         int apart = 36;
         int startIndex = currentPage * PLAYERS_PER_PAGE;
         int endIndex = Math.min(startIndex + PLAYERS_PER_PAGE, playerEntries.size());
         int visibleCount = endIndex - startIndex;
         int x = screen.width / 2 - visibleCount * apart / 2 + 9;
-        int centerY = (screen.height - 32) / 2;
+        int centerY = InventoryShopLayoutAccess.centerY(screen);
         int y = centerY + 80;
 
         for (int i = startIndex; i < endIndex; ++i) {
@@ -110,17 +129,28 @@ public class PlayerPaginationHelper<T> {
             ((ScreenWithChildren) screen).habi$addDrawableChild(prevButton);
             ((ScreenWithChildren) screen).habi$addDrawableChild(nextButton);
         }
+        InventoryShopLayoutAccess.trackRoleWidgets(screen, managedPlayerWidgets);
+        InventoryShopLayoutAccess.trackRoleWidgets(screen, managedButtons);
     }
 
     public void clearManagedWidgets(ScreenWithChildren screen) {
+        if (screen instanceof Screen targetScreen) {
+            InventoryShopLayoutAccess.untrackRoleWidgets(targetScreen, managedButtons);
+            InventoryShopLayoutAccess.untrackRoleWidgets(targetScreen, managedPlayerWidgets);
+        }
         for (Button button : managedButtons) {
             screen.habi$removeDrawableChild(button);
         }
         managedButtons.clear();
         for (Button widget : managedPlayerWidgets) {
+            InventoryShopLayoutAccess.setCustomSeatState(widget, null);
             screen.habi$removeDrawableChild(widget);
         }
         managedPlayerWidgets.clear();
+    }
+
+    public List<Button> getManagedPlayerWidgets() {
+        return managedPlayerWidgets;
     }
 
     public void refreshPage(Screen screen) {

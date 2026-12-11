@@ -9,6 +9,8 @@ import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.instant_killer.InstantKillerPlayerComponent;
 import com.habi.roleport.role.component.silencer.SilencedPlayerTracker;
 import com.habi.roleport.role.component.silencer.SilencerPlayerComponent;
+import com.habi.roleport.role.event.PortTargetFinders;
+import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -58,18 +60,28 @@ public final class PortPackets {
         if (!game.isRole(silencer, SilencerRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(silencer)) {
             return false;
         }
+        SilencerPlayerComponent comp = PortComponents.SILENCER.get(silencer);
         ServerPlayer target = level.getServer().getPlayerList().getPlayer(targetUuid);
         if (target == null
                 || target.level() != silencer.level()
                 || !GameUtils.isPlayerAliveAndSurvival(target)
                 || PortComponents.SWALLOWED.get(target).isSwallowed()) {
+            if (comp.hasMarkedTarget() && targetUuid.equals(comp.getMarkedTargetUuid())) {
+                comp.clearMarkAndCooldown();
+            }
             silencer.displayClientMessage(
                     Component.translatable("message.habi_role_port.silencer.target_invalid")
                             .withStyle(ChatFormatting.RED),
                     true);
             return false;
         }
-        SilencerPlayerComponent comp = PortComponents.SILENCER.get(silencer);
+        if (!PortTargetFinders.isTargetAllowed(silencer, target)) {
+            silencer.displayClientMessage(
+                    Component.translatable("message.habi_role_port.silencer.target_invalid")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
 
         // 第一次：标记（须同维度 3 格内）
         if (!comp.hasMarkedTarget()) {
@@ -131,6 +143,9 @@ public final class PortPackets {
             return;
         }
         if (!game.isRole(killer, InstantKillerRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(killer)) {
+            return;
+        }
+        if (SkillTargetGuardApi.isServerTargetBlocked(killer, targetUuid)) {
             return;
         }
         InstantKillerPlayerComponent comp = PortComponents.INSTANT_KILLER.get(killer);

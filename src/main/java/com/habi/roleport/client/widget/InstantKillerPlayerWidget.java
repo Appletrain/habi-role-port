@@ -1,12 +1,16 @@
 package com.habi.roleport.client.widget;
 
 import com.habi.roleport.net.payload.InstantKillerSelectC2SPacket;
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess;
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess.CustomSeatState;
+import com.habitrain.core.client.gui.InventoryShopLayoutAccess.SeatBadgeKind;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.level.GameType;
 import org.agmas.noellesroles.init.ModEffects;
 
 /** 瞬杀师背包头像：点击瞬移到目标身后。 */
@@ -25,6 +29,22 @@ public class InstantKillerPlayerWidget extends AbstractRolePlayerWidget {
                     ClientPlayNetworking.send(
                             new InstantKillerSelectC2SPacket(targetPlayer.getProfile().getId()));
                 });
+        syncCustomSeatState();
+    }
+
+    public void syncCustomSeatState() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) {
+            return;
+        }
+        boolean dead = targetPlayer.getGameMode() != GameType.ADVENTURE;
+        boolean dimmed = dead || player.hasEffect(ModEffects.SAFE_TIME);
+        InventoryShopLayoutAccess.setCustomSeatState(this, new CustomSeatState(
+                dead ? SeatBadgeKind.DEAD : SeatBadgeKind.NONE,
+                null,
+                null,
+                dimmed
+        ));
     }
 
     @Override
