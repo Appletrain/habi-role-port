@@ -68,6 +68,9 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         if (player.level() instanceof ServerLevel) {
             releaseAllPlayers(player.position());
         }
+        if (taotieMomentActive) {
+            endTaotieMoment();
+        }
         swallowedPlayers.clear();
         swallowCooldown = 0;
         taotieMomentActive = false;
@@ -124,6 +127,10 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         }
         SwallowedPlayerComponent targetSwallowed = PortComponents.SWALLOWED.get(target);
         if (targetSwallowed.isSwallowed() || !GameUtils.isPlayerAliveAndSurvival(target)) {
+            return false;
+        }
+        if (!com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(taotie, target)
+                || !io.wifi.starrailexpress.event.AllowPlayerDevoured.EVENT.invoker().allowDevoured(taotie, target)) {
             return false;
         }
         targetSwallowed.setSwallowed(taotie.getUUID());
@@ -252,6 +259,12 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
         if (game == null || !game.isRunning() || TaotieRole.INSTANCE == null || !game.isRole(player, TaotieRole.INSTANCE)) {
+            if (!swallowedPlayers.isEmpty()) {
+                releaseAllPlayers(player.position());
+            }
+            if (taotieMomentActive) {
+                endTaotieMoment();
+            }
             return;
         }
         if (swallowCooldown > 0) {

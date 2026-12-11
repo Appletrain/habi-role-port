@@ -242,7 +242,10 @@ public final class TaotieHandler {
         double bestDot = threshold;
         AABB box = player.getBoundingBox().expandTowards(look.scale(range)).inflate(1.0);
         for (ServerPlayer other : player.serverLevel().getEntitiesOfClass(ServerPlayer.class, box)) {
-            if (other == player || !GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (other == player
+                    || !GameUtils.isPlayerAliveAndSurvival(other)
+                    || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(player, other)
+                    || !io.wifi.starrailexpress.event.AllowPlayerDevoured.EVENT.invoker().allowDevoured(player, other)) {
                 continue;
             }
             Vec3 to = other.getEyePosition().subtract(eye);

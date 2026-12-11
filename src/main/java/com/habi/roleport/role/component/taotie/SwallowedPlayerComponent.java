@@ -145,7 +145,10 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
             return;
         }
         Player taotie = swallowedBy == null ? null : world.getPlayerByUUID(swallowedBy);
-        if (taotie == null || !GameUtils.isPlayerAliveAndSurvival(taotie)) {
+        if (taotie == null
+                || !GameUtils.isPlayerAliveAndSurvival(taotie)
+                || com.habi.roleport.role.catalog.TaotieRole.INSTANCE == null
+                || !game.isRole(taotie, com.habi.roleport.role.catalog.TaotieRole.INSTANCE)) {
             release(player.position());
             return;
         }

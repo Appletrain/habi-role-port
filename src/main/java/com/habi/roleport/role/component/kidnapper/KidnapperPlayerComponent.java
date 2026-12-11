@@ -138,7 +138,9 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
             return false;
         }
         if (!GameUtils.isPlayerAliveAndSurvival(target)
-                || PortComponents.SWALLOWED.get(target).isSwallowed()) {
+                || PortComponents.SWALLOWED.get(target).isSwallowed()
+                || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(attacker, target)
+                || !io.wifi.starrailexpress.event.AllowPlayerControlled.EVENT.invoker().allowControlled(attacker, target)) {
             attacker.displayClientMessage(
                     Component.translatable("message.habi_role_port.sedative_handkerchief.invalid_target")
                             .withStyle(ChatFormatting.RED),

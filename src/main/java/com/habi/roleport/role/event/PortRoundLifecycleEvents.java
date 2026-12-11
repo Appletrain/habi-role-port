@@ -75,6 +75,11 @@ public final class PortRoundLifecycleEvents {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(HabiRolePortVoicePlugin::refreshSnapshot);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ServerPlayer player = handler.player;
+            PortComponents.ANT_MAN.get(player).clear();
+            PortComponents.TAOTIE.get(player).clear();
+        });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             HabiRolePortVoicePlugin.clearSnapshot();
             SilencedPlayerTracker.clearRound();

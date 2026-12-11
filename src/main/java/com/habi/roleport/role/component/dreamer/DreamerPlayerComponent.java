@@ -99,11 +99,13 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
         }
 
         List<Player> eligible = new ArrayList<>();
+        ServerPlayer self = player instanceof ServerPlayer sp ? sp : null;
         for (Player other : player.level().players()) {
             if (other == player) {
                 continue;
             }
-            if (GameUtils.isPlayerAliveAndSurvival(other)) {
+            if (GameUtils.isPlayerAliveAndSurvival(other)
+                    && (self == null || com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(self, other))) {
                 eligible.add(other);
             }
         }
