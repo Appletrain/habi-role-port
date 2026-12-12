@@ -1,5 +1,6 @@
 package com.habi.roleport.mixin;
 
+import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.shop.PortShops;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -23,7 +24,9 @@ public abstract class ClearMindedPotionPlayerDropMixin {
             boolean retainOwnership,
             CallbackInfoReturnable<ItemEntity> cir) {
         Player self = (Player) (Object) this;
-        if (self.level().isClientSide || !PortShops.isClearMindedPotion(stack)) {
+        var vampireComp = PortComponents.VAMPIRE.maybeGet(self).orElse(null);
+        boolean embraceImmobilized = vampireComp != null && vampireComp.isImmobilized();
+        if (self.level().isClientSide || (!PortShops.isClearMindedPotion(stack) && !embraceImmobilized)) {
             return;
         }
         ItemStack copy = stack.copy();

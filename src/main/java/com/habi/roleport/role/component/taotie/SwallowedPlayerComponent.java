@@ -181,8 +181,8 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
             // 必须先脱离旁观态并复位视角，GameMode.killPlayer 才会走完整死亡广播/掉落/死人语音/回放。
             sp.setCamera(sp);
             sp.setGameMode(GameType.ADVENTURE);
-            PortComponents.TAOTIE.get(taotie).removeSwallowedPlayer(sp, false);
-            GameUtils.forceKillPlayer(sp, false, taotie, HabiRolePort.id("digested"));
+            PortComponents.TAOTIE.get(taotie).removeSwallowedPlayer(sp);
+            GameUtils.forceKillPlayer(sp, false, taotie, TaotieHandler.DIGESTED_REASON);
             taotie.playSound(SoundEvents.PLAYER_BURP, 1.0F, 1.0F);
         }
     }

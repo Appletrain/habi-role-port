@@ -14,7 +14,7 @@ public final class CorruptCopSuppressorState {
 
     public static final class ShotState {
         public final UUID shooterId;
-        public boolean consumed;
+        public boolean suppressed;
 
         public ShotState(UUID shooterId) {
             this.shooterId = shooterId;
@@ -41,7 +41,7 @@ public final class CorruptCopSuppressorState {
             return false;
         }
         ShotState state = SHOT_STATE.get();
-        return state != null && state.consumed && shooter.getUUID().equals(state.shooterId);
+        return state != null && state.suppressed && shooter.getUUID().equals(state.shooterId);
     }
 
     public static boolean isInGunShootReceive() {

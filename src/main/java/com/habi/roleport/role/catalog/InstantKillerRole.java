@@ -2,7 +2,6 @@ package com.habi.roleport.role.catalog;
 
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
-import com.habi.roleport.role.component.instant_killer.InstantKillerPlayerComponent;
 import com.habi.roleport.role.shop.PortShops;
 import com.habi.roleport.util.PortKnives;
 import io.wifi.starrailexpress.api.NormalRole;
@@ -107,7 +106,7 @@ public final class InstantKillerRole {
             return game != null && game.isRole(info.killer(), INSTANCE);
         });
 
-        // 仅在目标真正死于瞬杀师巫毒击杀时扣刀耐久与累积充能，杜绝打盾空刷次数。
+        // 仅在目标真正死于瞬杀师巫毒击杀时扣刀耐久（v4.3.0 设定：瞬杀固定 3 次，击杀不加次数）。
         OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
             if (victim == null || victim.level().isClientSide || INSTANCE == null) {
                 return;
@@ -124,18 +123,6 @@ public final class InstantKillerRole {
                     Component.translatable("message.habi_role_port.instant_killer.voodoo")
                             .withStyle(ChatFormatting.DARK_PURPLE),
                     true);
-
-            InstantKillerPlayerComponent comp = PortComponents.INSTANT_KILLER.get(sp);
-            if (comp != null) {
-                comp.addKill();
-                sp.displayClientMessage(
-                        Component.translatable(
-                                        "message.habi_role_port.instant_killer.kill_added",
-                                        victim.getName(),
-                                        comp.getRemainingUses())
-                                .withStyle(ChatFormatting.GREEN),
-                        false);
-            }
         });
     }
 }

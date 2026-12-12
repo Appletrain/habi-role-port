@@ -4,9 +4,11 @@ import com.habi.roleport.role.catalog.CorruptCopRole;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.corrupt_cop.CorruptCopPlayerComponent;
 import com.habi.roleport.role.event.CorruptCopSuppressorState;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
-import io.wifi.starrailexpress.network.PacketTracker;
+import io.wifi.starrailexpress.index.TMMSounds;
 import io.wifi.starrailexpress.network.original.GunShootPayload;
 import io.wifi.starrailexpress.network.original.ShootMuzzleS2CPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -23,13 +25,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 黑警消音器唯一权威拦截入口：
+ * 黑警常驻消音器权威拦截入口（使用 MixinExtras {@link WrapOperation}，零 {@code @Redirect(ordinal=...)}）：
  * <ol>
- *   <li>在开火点（越过冷却/空枪/早退后）原子消耗 1 发消音子弹并静音枪声；</li>
+ *   <li>当黑警已购买且当前处于装上态时，拦截扳机声与枪声（不消耗次数）；</li>
  *   <li>仅跳过 {@link ShootMuzzleS2CPayload} 枪口特效包，保留末尾 {@code addCooldown}；</li>
  *   <li>通过 {@link CorruptCopSuppressorState} 协同 {@link CorruptCopTracerServerMixin} 隐藏弹道；</li>
  *   <li>在 {@code HEAD} 与 {@code RETURN} 无条件清理 {@link ThreadLocal}。</li>
@@ -52,13 +53,12 @@ public abstract class CorruptCopGunSuppressorMixin {
         }
     }
 
-    @Redirect(
+    @WrapOperation(
             method = TARGET_RECEIVE,
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V",
-                    ordinal = 0))
-    private void habi$suppressClickSound(
+                    target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V"))
+    private void habi$suppressGunSounds(
             Level instance,
             Player player,
             double x,
@@ -67,62 +67,45 @@ public abstract class CorruptCopGunSuppressorMixin {
             SoundEvent sound,
             SoundSource source,
             float volume,
-            float pitch) {
-        if (CorruptCopSuppressorState.current() != null) {
-            return;
-        }
-        instance.playSound(player, x, y, z, sound, source, volume, pitch);
-    }
-
-    @Redirect(
-            method = TARGET_RECEIVE,
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/level/Level;playSound(Lnet/minecraft/world/entity/player/Player;DDDLnet/minecraft/sounds/SoundEvent;Lnet/minecraft/sounds/SoundSource;FF)V",
-                    ordinal = 1))
-    private void habi$suppressShootSoundAndConsume(
-            Level instance,
-            Player player,
-            double x,
-            double y,
-            double z,
-            SoundEvent sound,
-            SoundSource source,
-            float volume,
-            float pitch) {
+            float pitch,
+            Operation<Void> original) {
         CorruptCopSuppressorState.ShotState state = CorruptCopSuppressorState.current();
-        if (state != null && instance instanceof ServerLevel serverLevel) {
-            ServerPlayer shooter = serverLevel.getServer().getPlayerList().getPlayer(state.shooterId);
-            if (shooter != null) {
-                CorruptCopPlayerComponent component = PortComponents.CORRUPT_COP.get(shooter);
-                if (component != null && component.useSuppressorBullet()) {
-                    state.consumed = true;
-                    shooter.displayClientMessage(
-                            Component.translatable(
-                                            "message.habi_role_port.corrupt_cop.suppressed_shot",
-                                            component.getSuppressorBulletCount())
-                                    .withStyle(ChatFormatting.DARK_GRAY),
-                            true);
-                    return;
-                }
+        if (state != null) {
+            if (sound == TMMSounds.ITEM_REVOLVER_CLICK) {
+                return;
             }
-            CorruptCopSuppressorState.clear();
+            if (sound == TMMSounds.ITEM_REVOLVER_SHOOT && instance instanceof ServerLevel serverLevel) {
+                ServerPlayer shooter = serverLevel.getServer().getPlayerList().getPlayer(state.shooterId);
+                if (shooter != null) {
+                    CorruptCopPlayerComponent component = PortComponents.CORRUPT_COP.get(shooter);
+                    if (component != null && component.isSuppressorActive()) {
+                        state.suppressed = true;
+                        shooter.displayClientMessage(
+                                Component.translatable("message.habi_role_port.corrupt_cop.suppressed_shot")
+                                        .withStyle(ChatFormatting.DARK_GRAY),
+                                true);
+                        return;
+                    }
+                }
+                CorruptCopSuppressorState.clear();
+            }
         }
-        instance.playSound(player, x, y, z, sound, source, volume, pitch);
+        original.call(instance, player, x, y, z, sound, source, volume, pitch);
     }
 
-    @Redirect(
+    @WrapOperation(
             method = TARGET_RECEIVE,
             at = @At(
                     value = "INVOKE",
                     target = "Lio/wifi/starrailexpress/network/PacketTracker;sendToClient(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/network/protocol/common/custom/CustomPacketPayload;)V",
                     remap = false))
-    private void habi$suppressMuzzleFlash(ServerPlayer target, CustomPacketPayload payload) {
+    private void habi$suppressMuzzleFlash(
+            ServerPlayer target, CustomPacketPayload payload, Operation<Void> original) {
         CorruptCopSuppressorState.ShotState state = CorruptCopSuppressorState.current();
-        if (state != null && state.consumed && payload instanceof ShootMuzzleS2CPayload) {
+        if (state != null && state.suppressed && payload instanceof ShootMuzzleS2CPayload) {
             return;
         }
-        PacketTracker.sendToClient(target, payload);
+        original.call(target, payload);
     }
 
     @Inject(method = TARGET_RECEIVE, at = @At("RETURN"), remap = false)
@@ -144,6 +127,6 @@ public abstract class CorruptCopGunSuppressorMixin {
             return false;
         }
         CorruptCopPlayerComponent component = PortComponents.CORRUPT_COP.get(player);
-        return component != null && component.getSuppressorBulletCount() > 0;
+        return component != null && component.isSuppressorActive();
     }
 }

@@ -8,24 +8,13 @@ import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.util.TrueFalseResult;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import org.agmas.noellesroles.content.item.HandCuffsItem;
-import org.agmas.noellesroles.utils.RoleUtils;
 
-/** 黑警事件处理：不掉枪、空手取手铐、阵亡退出黑警时刻、击杀音效。 */
+/** 黑警事件处理：不掉枪、阵亡退出黑警时刻、击杀音效（已禁止购买、摘取、拾取或使用手铐）。 */
 public final class CorruptCopEventHandler {
     private CorruptCopEventHandler() {}
 
     public static void register() {
         registerCorruptCopNoGunDrop();
-        registerCorruptCopHandcuffRemoval();
         registerCorruptCopDeathAndKill();
     }
 
@@ -39,46 +28,6 @@ public final class CorruptCopEventHandler {
                 return TrueFalseResult.FALSE;
             }
             return TrueFalseResult.PASS;
-        });
-    }
-
-    private static void registerCorruptCopHandcuffRemoval() {
-        UseEntityCallback.EVENT.register((player, level, hand, entity, hitResult) -> {
-            if (level.isClientSide
-                    || hand != InteractionHand.MAIN_HAND
-                    || !(player instanceof ServerPlayer sp)) {
-                return InteractionResult.PASS;
-            }
-            if (!GameUtils.isPlayerAliveAndSurvival(sp) || !sp.getMainHandItem().isEmpty()) {
-                return InteractionResult.PASS;
-            }
-            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
-            if (game == null
-                    || !game.isRunning()
-                    || CorruptCopRole.INSTANCE == null
-                    || !game.isRole(sp, CorruptCopRole.INSTANCE)) {
-                return InteractionResult.PASS;
-            }
-            if (HandCuffsItem.hasHandCuff(sp)) {
-                return InteractionResult.PASS;
-            }
-            if (entity instanceof Player target && HandCuffsItem.hasHandCuff(target)) {
-                ItemStack handcuffItem = HandCuffsItem.putOffHandCuff(target);
-                if (handcuffItem == null || handcuffItem.isEmpty()) {
-                    return InteractionResult.FAIL;
-                }
-                RoleUtils.giveOrDropItem(sp, handcuffItem);
-                sp.displayClientMessage(
-                        Component.translatable("item.noellesroles.handcuffs.put_off", target.getName())
-                                .withStyle(ChatFormatting.GREEN),
-                        true);
-                target.displayClientMessage(
-                        Component.translatable("item.noellesroles.handcuffs.reciever_put_off", sp.getName())
-                                .withStyle(ChatFormatting.GREEN),
-                        true);
-                return InteractionResult.SUCCESS;
-            }
-            return InteractionResult.PASS;
         });
     }
 

@@ -29,18 +29,16 @@ import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 import java.util.Set;
 import java.util.UUID;
 
-/** 瞬杀师：花金币瞬移到目标身后 + 隐身。 */
+/** 瞬杀师：花金币瞬移到目标身后 + 隐身（v4.3.0 设定：100 金/次，整局固定 3 次）。 */
 public class InstantKillerPlayerComponent implements RoleComponent, ServerTickingComponent {
-    private static final int MAX_USES = 3;
-    private static final int COST_PER_USE = 50;
+    public static final int MAX_USES = 3;
+    public static final int COST_PER_USE = 100;
     private static final int INVISIBILITY_DURATION = 200;
     private static final int LOCK_VIEW_TICKS = 20;
     private static final int ABILITY_COOLDOWN_TICKS = 20;
-    private static final int KILLS_PER_EXTRA_USE = 2;
 
     private final Player player;
     private int remainingUses = MAX_USES;
-    private int killCount = 0;
     private int lockViewTicks;
     private int abilityCooldownTicks;
     private UUID lockViewTarget;
@@ -57,7 +55,6 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
     @Override
     public void init() {
         remainingUses = MAX_USES;
-        killCount = 0;
         lockViewTicks = 0;
         abilityCooldownTicks = 0;
         lockViewTarget = null;
@@ -77,20 +74,6 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
 
     public int getRemainingUses() {
         return remainingUses;
-    }
-
-    public void addKill() {
-        killCount++;
-        if (killCount % KILLS_PER_EXTRA_USE == 0) {
-            remainingUses++;
-            if (player instanceof ServerPlayer serverPlayer) {
-                serverPlayer.displayClientMessage(
-                        Component.translatable("message.habi_role_port.instant_killer.extra_use_gained", remainingUses)
-                                .withStyle(ChatFormatting.GREEN),
-                        false);
-            }
-            sync();
-        }
     }
 
     @Override
@@ -168,7 +151,8 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         if (target == null
                 || target.level() != serverPlayer.level()
                 || !GameUtils.isPlayerAliveAndSurvival(target)
-                || PortComponents.SWALLOWED.get(target).isSwallowed()) {
+                || PortComponents.SWALLOWED.get(target).isSwallowed()
+                || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(serverPlayer, target)) {
             serverPlayer.displayClientMessage(
                     Component.translatable("message.habi_role_port.instant_killer.target_invalid")
                             .withStyle(ChatFormatting.RED),
@@ -272,12 +256,10 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
     @Override
     public void writeToSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
         tag.putInt("remainingUses", remainingUses);
-        tag.putInt("killCount", killCount);
     }
 
     @Override
     public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
         remainingUses = tag.contains("remainingUses") ? tag.getInt("remainingUses") : MAX_USES;
-        killCount = tag.contains("killCount") ? tag.getInt("killCount") : 0;
     }
 }

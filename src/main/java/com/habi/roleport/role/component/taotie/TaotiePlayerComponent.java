@@ -1,12 +1,11 @@
 package com.habi.roleport.role.component.taotie;
 
 import com.habi.roleport.HabiRolePort;
+import com.habi.roleport.modifier.PortModifiers;
 import com.habi.roleport.role.catalog.TaotieRole;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
-import io.wifi.starrailexpress.cca.SREGameTimeComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.compat.TrainVoicePlugin;
 import io.wifi.starrailexpress.game.GameConstants;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
@@ -40,7 +39,6 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
     public static final int SWALLOW_DISTANCE_SQUARED = 9;
     public static final int SWALLOW_COOLDOWN_TICKS = GameConstants.getInTicks(0, 45);
     public static final int TAOTIE_MOMENT_DURATION = GameConstants.getInTicks(2, 0);
-    private static final int VOICE_GROUP_BONUS_TICKS = 60 * 20;
 
     private final Player player;
     private final List<UUID> swallowedPlayers = new ArrayList<>();
@@ -51,8 +49,6 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
     private int triggerThreshold;
     private int calculatedSwallowCooldown = SWALLOW_COOLDOWN_TICKS;
     private boolean momentWinReady;
-
-    private int previousVoiceGroupCount = 0;
 
     public TaotiePlayerComponent(Player player) {
         this.player = player;
@@ -79,7 +75,6 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         triggerThreshold = 0;
         momentWinReady = false;
         calculatedSwallowCooldown = SWALLOW_COOLDOWN_TICKS;
-        previousVoiceGroupCount = 0;
         sync();
     }
 
@@ -104,7 +99,6 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         taotieMomentTicks = 0;
         momentWinReady = false;
         swallowedPlayers.clear();
-        previousVoiceGroupCount = 0;
         sync();
     }
 
@@ -135,9 +129,6 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         }
         targetSwallowed.setSwallowed(taotie.getUUID());
         swallowedPlayers.add(target.getUUID());
-        if (player.level() instanceof ServerLevel world) {
-            previousVoiceGroupCount = countSwallowedPlayersInVoiceGroup(world);
-        }
         swallowCooldown = calculatedSwallowCooldown;
         taotie.displayClientMessage(
                 Component.translatable("message.habi_role_port.taotie.swallowed", target.getDisplayName())
@@ -148,25 +139,10 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
     }
 
     public void removeSwallowedPlayer(ServerPlayer p) {
-        removeSwallowedPlayer(p, false);
-    }
-
-    public void removeSwallowedPlayer(ServerPlayer p, boolean addVoiceTime) {
         if (p == null) {
             return;
         }
         if (swallowedPlayers.remove(p.getUUID())) {
-            if (player.level() instanceof ServerLevel world) {
-                previousVoiceGroupCount = countSwallowedPlayersInVoiceGroup(world);
-                if (addVoiceTime && addGameTimeForVoiceGroupReduction(world) && player instanceof ServerPlayer sp) {
-                    sp.displayClientMessage(
-                            Component.translatable(
-                                            "message.habi_role_port.taotie.player_removed",
-                                            p.getName().getString())
-                                    .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                            false);
-                }
-            }
             sync();
         }
     }
@@ -175,7 +151,7 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         if (!(player.level() instanceof ServerLevel world)) {
             return;
         }
-        if (swallowedPlayers.isEmpty() && previousVoiceGroupCount == 0) {
+        if (swallowedPlayers.isEmpty()) {
             return;
         }
         for (UUID uuid : new ArrayList<>(swallowedPlayers)) {
@@ -185,12 +161,14 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
             }
         }
         swallowedPlayers.clear();
-        previousVoiceGroupCount = 0;
         sync();
     }
 
     public boolean hasSwallowedEveryone() {
         if (!(player.level() instanceof ServerLevel world)) {
+            return false;
+        }
+        if (PortModifiers.hasPendingInsurgentRevive(world)) {
             return false;
         }
         for (ServerPlayer p : world.players()) {
@@ -287,7 +265,8 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
             if (taotieMomentTicks <= 0) {
                 momentWinReady = true;
                 taotieMomentActive = false;
-                if (player.level() instanceof ServerLevel level) {
+                if (player.level() instanceof ServerLevel level
+                        && !PortModifiers.hasPendingInsurgentRevive(level)) {
                     try {
                         RoleUtils.customWinnerWin(
                                 level,
@@ -309,74 +288,7 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
                 }
             }
             checkAndTriggerMoment(alive);
-            checkVoiceGroupSize(world);
         }
-    }
-
-    private void checkVoiceGroupSize(ServerLevel world) {
-        if (!(player instanceof ServerPlayer sp)) {
-            return;
-        }
-        if (swallowedPlayers.isEmpty()) {
-            previousVoiceGroupCount = 0;
-            return;
-        }
-        int currentVoiceGroupCount = countSwallowedPlayersInVoiceGroup(world);
-        if (previousVoiceGroupCount == 0) {
-            previousVoiceGroupCount = currentVoiceGroupCount;
-            return;
-        }
-        if (currentVoiceGroupCount < previousVoiceGroupCount) {
-            int playersLost = previousVoiceGroupCount - currentVoiceGroupCount;
-            int actualAdded = 0;
-            for (int i = 0; i < playersLost; i++) {
-                if (addGameTimeForVoiceGroupReduction(world)) {
-                    actualAdded++;
-                }
-            }
-            if (actualAdded > 0) {
-                sp.displayClientMessage(
-                        Component.translatable(
-                                        "message.habi_role_port.taotie.voice_group_reduced",
-                                        actualAdded,
-                                        actualAdded * 60)
-                                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                        false);
-            }
-            previousVoiceGroupCount = currentVoiceGroupCount;
-        } else if (currentVoiceGroupCount > previousVoiceGroupCount) {
-            previousVoiceGroupCount = currentVoiceGroupCount;
-        }
-    }
-
-    private int countSwallowedPlayersInVoiceGroup(ServerLevel world) {
-        int count = 0;
-        for (UUID swallowedPlayerId : swallowedPlayers) {
-            if (world.getPlayerByUUID(swallowedPlayerId) != null
-                    && TrainVoicePlugin.isPlayerInGroup(swallowedPlayerId)) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    private boolean addGameTimeForVoiceGroupReduction(ServerLevel world) {
-        if (!(player instanceof ServerPlayer serverPlayer)) {
-            return false;
-        }
-        if (!GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
-            return false;
-        }
-        SREGameTimeComponent timeComponent = SREGameTimeComponent.KEY.get(world);
-        if (timeComponent == null) {
-            return false;
-        }
-        timeComponent.addTime(VOICE_GROUP_BONUS_TICKS);
-        serverPlayer.displayClientMessage(
-                Component.translatable("message.habi_role_port.taotie.voice_group_time_added")
-                        .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                false);
-        return true;
     }
 
     @Override

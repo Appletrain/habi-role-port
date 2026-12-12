@@ -18,9 +18,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * 服务器端消音子弹轨迹拦截 Mixin：
- * 若本次射击已在 {@link CorruptCopGunSuppressorMixin} 扣弹消音，则直接取消弹道广播；
- * 若来自其他枪械轨迹入口且黑警持有消音子弹，则原子扣减 1 发后取消广播。
+ * 服务器端消音弹道轨迹拦截 Mixin：
+ * 当黑警处于已装上消音器状态时取消弹道广播（常驻配件，不扣次数）。
  */
 @Mixin(value = GunTracers.class, remap = false)
 public abstract class CorruptCopTracerServerMixin {
@@ -41,16 +40,11 @@ public abstract class CorruptCopTracerServerMixin {
         if (!isCorruptCopWithSuppressor(shooter)) {
             return;
         }
-        CorruptCopPlayerComponent component = PortComponents.CORRUPT_COP.get(shooter);
-        if (component != null && component.useSuppressorBullet()) {
-            shooter.displayClientMessage(
-                    Component.translatable(
-                                    "message.habi_role_port.corrupt_cop.suppressed_shot",
-                                    component.getSuppressorBulletCount())
-                            .withStyle(ChatFormatting.DARK_GRAY),
-                    true);
-            ci.cancel();
-        }
+        shooter.displayClientMessage(
+                Component.translatable("message.habi_role_port.corrupt_cop.suppressed_shot")
+                        .withStyle(ChatFormatting.DARK_GRAY),
+                true);
+        ci.cancel();
     }
 
     @Unique
@@ -66,6 +60,6 @@ public abstract class CorruptCopTracerServerMixin {
             return false;
         }
         CorruptCopPlayerComponent component = PortComponents.CORRUPT_COP.get(player);
-        return component != null && component.getSuppressorBulletCount() > 0;
+        return component != null && component.isSuppressorActive();
     }
 }

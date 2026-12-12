@@ -146,6 +146,7 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
                 immobilizeDuration = 0;
                 isInvulnerable = false;
                 targetPlayerUUID = null;
+                clearRestraintEffects(serverPlayer);
                 sync();
             }
             return;
@@ -154,11 +155,11 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
         boolean shouldSync = false;
         if (immobilizeDuration > 0) {
             immobilizeDuration--;
-            player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 2, 255, false, false));
-            player.addEffect(new MobEffectInstance(MobEffects.JUMP, 2, 250, false, false));
+            applyRestraintEffects(serverPlayer);
             isInvulnerable = true;
             if (immobilizeDuration == 0) {
                 isInvulnerable = false;
+                clearRestraintEffects(serverPlayer);
                 if (game.isRole(player, VampireRole.INSTANCE)) {
                     performTransformation(serverPlayer);
                 }
@@ -215,7 +216,8 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
         if (targetPlayer == null
                 || targetPlayer.level() != serverPlayer.level()
                 || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)
-                || PortComponents.SWALLOWED.get(targetPlayer).isSwallowed()) {
+                || PortComponents.SWALLOWED.get(targetPlayer).isSwallowed()
+                || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(serverPlayer, targetPlayer)) {
             serverPlayer.displayClientMessage(
                     Component.translatable("message.habi_role_port.vampire.invalid_target")
                             .withStyle(ChatFormatting.RED),
@@ -363,7 +365,27 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
         targetPlayerUUID = null;
     }
 
+    private static void applyRestraintEffects(ServerPlayer target) {
+        // MC 1.21.1 中 MobEffects.JUMP 放大倍率 250 不再按有符号 byte 溢出，而是产生 +25.1F 超高跳；
+        // 统一使用上游原生 MOVE_BANED / USED_BANED / SKILL_BANED / INVENTORY_BANED 锁定移动、跳跃与按 Q 丢物品。
+        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 5, 255, false, false, false));
+        target.addEffect(new MobEffectInstance(ModEffects.MOVE_BANED, 5, 0, false, false, false));
+        target.addEffect(new MobEffectInstance(ModEffects.USED_BANED, 5, 0, false, false, false));
+        target.addEffect(new MobEffectInstance(ModEffects.SKILL_BANED, 5, 0, false, false, false));
+        target.addEffect(new MobEffectInstance(ModEffects.INVENTORY_BANED, 5, 0, false, false, false));
+        target.setDeltaMovement(0.0, Math.min(0.0, target.getDeltaMovement().y), 0.0);
+    }
+
+    private static void clearRestraintEffects(ServerPlayer target) {
+        target.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        target.removeEffect(ModEffects.MOVE_BANED);
+        target.removeEffect(ModEffects.USED_BANED);
+        target.removeEffect(ModEffects.SKILL_BANED);
+        target.removeEffect(ModEffects.INVENTORY_BANED);
+    }
+
     private static void clearTargetEmbraceState(ServerPlayer targetPlayer) {
+        clearRestraintEffects(targetPlayer);
         VampirePlayerComponent targetComponent = PortComponents.VAMPIRE.get(targetPlayer);
         if (targetComponent != null) {
             targetComponent.immobilizeDuration = 0;

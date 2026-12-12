@@ -8,7 +8,10 @@ import com.habi.roleport.role.catalog.VampireRole;
 import com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowGameEnd;
+import io.wifi.starrailexpress.event.AllowPlayerControlled;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
+import io.wifi.starrailexpress.event.AllowPlayerDevoured;
+import io.wifi.starrailexpress.event.AllowPlayerMarked;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,9 +34,9 @@ public final class PortWinEvents {
 
     public static void register() {
         registerCustomWinnerPredicatesOnce();
+        registerInsurgentReviveGuard();
         registerVampireBloodServantWin();
         registerCorruptCopWin();
-        registerInsurgentReviveGuard();
         registerMoonDuelCombatRules();
     }
 
@@ -112,7 +115,7 @@ public final class PortWinEvents {
                     others++;
                 }
             }
-            if (others == 0 && (vampires > 0 || servants > 0)) {
+            if (others == 0 && (vampires > 0 || servants > 0) && !PortModifiers.hasPendingInsurgentRevive(serverLevel)) {
                 RoleUtils.customWinnerWin(
                         serverLevel,
                         GameUtils.WinStatus.CUSTOM,
@@ -148,7 +151,7 @@ public final class PortWinEvents {
                     cop = p;
                 }
             }
-            if (cop != null && alive == 1) {
+            if (cop != null && alive == 1 && !PortModifiers.hasPendingInsurgentRevive(serverLevel)) {
                 RoleUtils.customWinnerWin(
                         serverLevel,
                         GameUtils.WinStatus.CUSTOM,
@@ -171,6 +174,41 @@ public final class PortWinEvents {
             }
             MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(victim.level());
             return duel == null || duel.allowDeathBetween(victim, killer instanceof Player kp ? kp : null);
+        });
+
+        AllowPlayerDevoured.EVENT.register((devourer, target) -> {
+            if (target == null || target.level().isClientSide) {
+                return true;
+            }
+            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(target.level());
+            if (duel == null || !duel.isMoonDuelActive()) {
+                return true;
+            }
+            return !(devourer != null && duel.isDuelist(devourer.getUUID()))
+                    && !duel.isDuelist(target.getUUID());
+        });
+
+        AllowPlayerControlled.EVENT.register((controller, target) -> {
+            if (target == null || target.level().isClientSide) {
+                return true;
+            }
+            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(target.level());
+            if (duel == null || !duel.isMoonDuelActive()) {
+                return true;
+            }
+            return !(controller != null && duel.isDuelist(controller.getUUID()))
+                    && !duel.isDuelist(target.getUUID());
+        });
+
+        AllowPlayerMarked.EVENT.register((marker, target) -> {
+            if (marker == null || target == null || target.level().isClientSide) {
+                return true;
+            }
+            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(target.level());
+            if (duel == null || !duel.isMoonDuelActive()) {
+                return true;
+            }
+            return duel.isDuelist(marker.getUUID()) == duel.isDuelist(target.getUUID());
         });
     }
 }

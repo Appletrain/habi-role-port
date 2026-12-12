@@ -9,6 +9,7 @@ import com.habi.roleport.role.catalog.VampireRole;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.kidnapper.KidnapperPlayerComponent;
 import com.habi.roleport.role.component.taotie.SwallowedPlayerComponent;
+import com.habi.roleport.role.shop.PortShops;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -38,9 +39,12 @@ import java.util.UUID;
  */
 public class DreamerPlayerComponent implements RoleComponent, ServerTickingComponent {
     public static final int MAX_PROTECT_TIME = Integer.MAX_VALUE;
+    public static final double POTION_AURA_RADIUS = 7.0;
+    public static final int POTION_AURA_INTERVAL_TICKS = 40;
 
     private final Player player;
     private boolean hasPurchasedRandomShield;
+    private int auraTickCounter;
     private final List<ProtectedInfo> protectedPlayers = new ArrayList<>();
 
     public DreamerPlayerComponent(Player player) {
@@ -65,6 +69,7 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
     @Override
     public void init() {
         hasPurchasedRandomShield = false;
+        auraTickCounter = 0;
         protectedPlayers.clear();
         sync();
     }
@@ -147,18 +152,6 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
         return false;
     }
 
-    public List<Player> getProtectedPlayersAlive() {
-        List<Player> result = new ArrayList<>();
-        for (Player other : player.level().players()) {
-            if (other != player
-                    && hasProtected(other)
-                    && GameUtils.isPlayerAliveAndSurvival(other)) {
-                result.add(other);
-            }
-        }
-        return result;
-    }
-
     /**
      * @return true if protection consumed and death should be cancelled
      */
@@ -188,7 +181,7 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
             if (swallowedComp != null && swallowedComp.isSwallowed()) {
                 UUID ownerId = swallowedComp.getSwallowedBy();
                 if (ownerId != null && serverDreamer.serverLevel().getPlayerByUUID(ownerId) instanceof ServerPlayer taotie) {
-                    PortComponents.TAOTIE.get(taotie).removeSwallowedPlayer(serverProtected, false);
+                    PortComponents.TAOTIE.get(taotie).removeSwallowedPlayer(serverProtected);
                 }
                 swallowedComp.release(serverProtected.position());
             }
@@ -302,7 +295,12 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
             return;
         }
         SREGameWorldComponent gameWorld = SREGameWorldComponent.KEY.get(player.level());
-        if (gameWorld == null || DreamerRole.INSTANCE == null || !gameWorld.isRole(player, DreamerRole.INSTANCE)) {
+        if (gameWorld == null
+                || !gameWorld.isRunning()
+                || DreamerRole.INSTANCE == null
+                || !gameWorld.isRole(player, DreamerRole.INSTANCE)
+                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+            auraTickCounter = 0;
             return;
         }
 
@@ -316,8 +314,52 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
             player.removeEffect(MobEffects.CONFUSION);
         }
 
+        tickClearMindedPotionAura();
+
         if (player.level().getGameTime() % 200 == 0) {
             sync();
+        }
+    }
+
+    private void tickClearMindedPotionAura() {
+        if (!(player instanceof ServerPlayer serverDreamer)) {
+            auraTickCounter = 0;
+            return;
+        }
+        boolean holdingPotion = PortShops.isClearMindedPotion(serverDreamer.getMainHandItem())
+                || PortShops.isClearMindedPotion(serverDreamer.getOffhandItem());
+        if (!holdingPotion) {
+            auraTickCounter = 0;
+            return;
+        }
+        auraTickCounter++;
+        if (auraTickCounter < POTION_AURA_INTERVAL_TICKS) {
+            return;
+        }
+        auraTickCounter = 0;
+
+        List<ServerPlayer> affected = new ArrayList<>();
+        for (ServerPlayer other : serverDreamer.serverLevel().players()) {
+            if (other == serverDreamer
+                    || !GameUtils.isPlayerAliveAndSurvival(other)
+                    || PortComponents.SWALLOWED.get(other).isSwallowed()) {
+                continue;
+            }
+            if (other.distanceTo(serverDreamer) <= POTION_AURA_RADIUS) {
+                affected.add(other);
+            }
+        }
+        for (ServerPlayer target : affected) {
+            target.displayClientMessage(
+                    Component.translatable("message.habi_role_port.dreamer.potion_aura")
+                            .withStyle(ChatFormatting.LIGHT_PURPLE),
+                    false);
+        }
+        if (!affected.isEmpty()) {
+            serverDreamer.displayClientMessage(
+                    Component.translatable("message.habi_role_port.dreamer.potion_aura.feedback", affected.size())
+                            .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.ITALIC),
+                    false);
         }
     }
 

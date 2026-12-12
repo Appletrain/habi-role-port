@@ -2,6 +2,7 @@ package com.habi.roleport.role.component.silencer;
 
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.SilencerRole;
+import com.habi.roleport.role.shop.PortShops;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerMoodComponent;
@@ -141,13 +142,15 @@ public final class SilencedPlayerTracker {
         if (!isSilenced(player) || stack == null || stack.isEmpty()) {
             return false;
         }
+        if (PortShops.isClearMindedPotion(stack)) {
+            return false;
+        }
         if (stack.has(DataComponents.FOOD)) {
             return true;
         }
         return stack.is(Items.POTION)
                 || stack.is(Items.MILK_BUCKET)
                 || stack.is(Items.HONEY_BOTTLE)
-                || stack.is(Items.GLASS_BOTTLE)
                 || stack.is(Items.SUSPICIOUS_STEW)
                 || stack.is(Items.CHORUS_FRUIT);
     }

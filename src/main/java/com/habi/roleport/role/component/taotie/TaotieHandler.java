@@ -1,6 +1,7 @@
 package com.habi.roleport.role.component.taotie;
 
 import com.habi.roleport.HabiRolePort;
+import com.habi.roleport.modifier.PortModifiers;
 import com.habi.roleport.role.catalog.TaotieRole;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleSkill;
@@ -23,13 +24,24 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.agmas.noellesroles.init.ModEffects;
 import org.agmas.noellesroles.utils.RoleUtils;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.OptionalInt;
 
 public final class TaotieHandler {
-    private static final ResourceLocation DIGESTED_REASON = HabiRolePort.id("digested");
+    public static final ResourceLocation DIGESTED_REASON = HabiRolePort.id("digested");
+    /** 饕餮消化一名玩家固定增加的游戏时间（60 秒 = 1200 ticks）。 */
+    public static final int DIGESTION_TIME_BONUS_TICKS = 60 * 20;
 
     private TaotieHandler() {}
+
+    /**
+     * 饕餮淘汰加时纯结算函数：严格仅在死因为 {@link #DIGESTED_REASON}（消化致死）时返回 60 秒，
+     * 刀杀、枪杀或其他直杀方式一律不触发加时。
+     */
+    public static int resolveEliminationTimeBonusTicks(@Nullable ResourceLocation deathReason) {
+        return DIGESTED_REASON.equals(deathReason) ? DIGESTION_TIME_BONUS_TICKS : 0;
+    }
 
     public static void register() {
         OnGameTrueStarted.EVENT.register((ServerLevel level) -> {
@@ -52,9 +64,9 @@ public final class TaotieHandler {
         });
         OnGameEnd.EVENT.register((level, game) -> cleanupAllSwallowed(level));
 
-        // 仅注册在 OnPlayerDeath，避免 OnPlayerDeathWithKiller 双监听重复触发。
+        // 仅注册在 OnPlayerDeath，避免 OnPlayerDeathWithKiller 双监听重复触发释放逻辑。
         OnPlayerDeath.EVENT.register((victim, deathReason) -> onTaotieRelatedDeath(victim));
-        OnPlayerDeathWithKiller.EVENT.register(TaotieHandler::onTaotieDirectKill);
+        OnPlayerDeathWithKiller.EVENT.register(TaotieHandler::onTaotieDigestionKill);
 
         AllowGameEnd.EVENT.register((serverLevel, winStatus, isLooseEndsMode) -> {
             if (isLooseEndsMode || TaotieRole.INSTANCE == null) {
@@ -69,7 +81,8 @@ public final class TaotieHandler {
                     continue;
                 }
                 TaotiePlayerComponent comp = PortComponents.TAOTIE.get(p);
-                if (comp.hasSwallowedEveryone() || comp.isMomentWinReady()) {
+                if (!PortModifiers.hasPendingInsurgentRevive(serverLevel)
+                        && (comp.hasSwallowedEveryone() || comp.isMomentWinReady())) {
                     triggerTaotieWin(serverLevel);
                     return GameUtils.WinStatus.CUSTOM;
                 }
@@ -138,14 +151,18 @@ public final class TaotieHandler {
                 && victim.level() instanceof ServerLevel level) {
             Player taotie = swallowed.getSwallowedBy() == null ? null : level.getPlayerByUUID(swallowed.getSwallowedBy());
             if (taotie != null) {
-                PortComponents.TAOTIE.get(taotie).removeSwallowedPlayer(sp, false);
+                PortComponents.TAOTIE.get(taotie).removeSwallowedPlayer(sp);
             }
             swallowed.clearAfterDeath();
         }
     }
 
-    /** 统一处理饕餮淘汰加时（按 deathReason 严格区分消化与直杀，绝不双倍或三叠加时）。 */
-    private static void onTaotieDirectKill(Player victim, Player killer, ResourceLocation deathReason) {
+    /** 唯一权威加时入口：严格仅在饕餮消化致死时增加 60 秒游戏时间，直杀/刀杀不加时。 */
+    private static void onTaotieDigestionKill(Player victim, Player killer, ResourceLocation deathReason) {
+        int bonusTicks = resolveEliminationTimeBonusTicks(deathReason);
+        if (bonusTicks <= 0) {
+            return;
+        }
         if (victim == null || killer == null || victim.level().isClientSide || TaotieRole.INSTANCE == null) {
             return;
         }
@@ -159,42 +176,21 @@ public final class TaotieHandler {
         if (!(victim instanceof ServerPlayer sp) || !(victim.level() instanceof ServerLevel level)) {
             return;
         }
-        String eliminationMethod;
-        if (DIGESTED_REASON.equals(deathReason)) {
-            eliminationMethod = "digestion";
-        } else if (deathReason != null
-                && (deathReason.getPath().contains("knife")
-                        || deathReason.getPath().contains("stabbing")
-                        || deathReason.getPath().contains("stabbed"))) {
-            eliminationMethod = "knife";
-        } else {
-            eliminationMethod = "direct_kill";
-        }
-        addGameTimeForTaotieElimination(level, killer, sp, eliminationMethod);
+        addGameTimeForTaotieDigestion(level, killer, sp, bonusTicks);
     }
 
-    private static void addGameTimeForTaotieElimination(
-            ServerLevel level, Player taotie, ServerPlayer eliminatedPlayer, String eliminationMethod) {
+    private static void addGameTimeForTaotieDigestion(
+            ServerLevel level, Player taotie, ServerPlayer eliminatedPlayer, int bonusTicks) {
         SREGameTimeComponent timeComponent = SREGameTimeComponent.KEY.get(level);
         if (timeComponent == null) {
             return;
         }
-        timeComponent.addTime(30 * 20);
+        timeComponent.addTime(bonusTicks);
 
-        Component eliminationMessage = switch (eliminationMethod) {
-            case "digestion" -> Component.translatable(
-                            "message.habi_role_port.taotie.eliminated.digestion",
-                            eliminatedPlayer.getName())
-                    .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
-            case "knife" -> Component.translatable(
-                            "message.habi_role_port.taotie.eliminated.knife",
-                            eliminatedPlayer.getName())
-                    .withStyle(ChatFormatting.RED, ChatFormatting.BOLD);
-            default -> Component.translatable(
-                            "message.habi_role_port.taotie.eliminated.direct",
-                            eliminatedPlayer.getName())
-                    .withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
-        };
+        Component eliminationMessage = Component.translatable(
+                        "message.habi_role_port.taotie.eliminated.digestion",
+                        eliminatedPlayer.getName())
+                .withStyle(ChatFormatting.DARK_PURPLE, ChatFormatting.BOLD);
         Component timeMessage = Component.translatable(
                         "message.habi_role_port.taotie.player_eliminated",
                         eliminatedPlayer.getName())

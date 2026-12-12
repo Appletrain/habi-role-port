@@ -1,6 +1,10 @@
 package com.habi.roleport.modifier;
 
 import com.habi.roleport.HabiRolePort;
+import com.habi.roleport.role.catalog.BloodServantRole;
+import com.habi.roleport.role.catalog.DreamerRole;
+import com.habi.roleport.role.catalog.TaotieRole;
+import com.habi.roleport.role.catalog.VampireRole;
 import com.habi.roleport.role.component.silencer.SilencedPlayerTracker;
 import com.habi.roleport.role.event.ForceKillContext;
 import com.habi.roleport.util.RoundTaskScheduler;
@@ -9,7 +13,6 @@ import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
-import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeath;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -62,6 +65,10 @@ public final class PortModifiers {
 
     private PortModifiers() {}
 
+    public static boolean isPlayerPendingInsurgentRevive(UUID playerId) {
+        return playerId != null && INSURGENT_REVIVING_PENDING.contains(playerId);
+    }
+
     public static boolean hasPendingInsurgentRevive(ServerLevel level) {
         if (level == null || INSURGENT_REVIVING_PENDING.isEmpty()) {
             return false;
@@ -108,6 +115,19 @@ public final class PortModifiers {
                         true)
                 .setDefaultMax(1)
                 .setHidden(true));
+        HashSet<SRERole> concussionExcluded = new HashSet<>();
+        for (SRERole excluded : new SRERole[] {
+            ModRoles.INSANE_KILLER,
+            VampireRole.INSTANCE,
+            BloodServantRole.INSTANCE,
+            TaotieRole.INSTANCE,
+            DreamerRole.INSTANCE
+        }) {
+            if (excluded != null) {
+                concussionExcluded.add(excluded);
+            }
+        }
+        CONCUSSION.cannotBeAppliedTo = concussionExcluded;
 
         INSURGENT = HMLModifiers.registerModifier(new SREModifier(
                         HabiRolePort.id("insurgent"),
@@ -123,8 +143,9 @@ public final class PortModifiers {
         INSURGENT.cannotBeAppliedTo = new HashSet<>(List.of(ModRoles.VOODOO));
 
         registerSchedulerHooks();
-        registerConcussion();
+        // 先注册起义军，再注册脑震荡，确保同时命中时优先结算起义军反杀重生而非转失忆患者。
         registerInsurgent();
+        registerConcussion();
         HabiRolePort.LOGGER.info("[habi_role_port] modifiers registered + handlers: concussion, insurgent");
     }
 
@@ -147,8 +168,10 @@ public final class PortModifiers {
     }
 
     private static void registerConcussion() {
-        // GameMode.killPlayer 对无杀手与有杀手死亡均会触发 AfterShieldAllowPlayerDeath，避免双注册。
-        AfterShieldAllowPlayerDeath.EVENT.register((player, deathReason) -> handleConcussion(player));
+        // 统一挂载在 AfterShieldAllowPlayerDeathWithKiller（GameMode.killPlayer 无论有无 killer 均触发），
+        // 排在绑匪人质救援/赎金、德古拉血仆替死、梦者随机护盾与起义军之后作最后一道保命判定。
+        AfterShieldAllowPlayerDeathWithKiller.EVENT.register(
+                (player, killer, deathReason) -> handleConcussion(player));
     }
 
     private static boolean handleConcussion(Player victim) {
@@ -160,6 +183,13 @@ public final class PortModifiers {
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
         if (game == null || !game.isRunning()) {
+            return true;
+        }
+        SRERole victimRole = game.getRole(sp);
+        if (victimRole == ModRoles.INSANE_KILLER
+                || (VampireRole.INSTANCE != null && victimRole == VampireRole.INSTANCE)
+                || (BloodServantRole.INSTANCE != null && victimRole == BloodServantRole.INSTANCE)
+                || (TaotieRole.INSTANCE != null && victimRole == TaotieRole.INSTANCE)) {
             return true;
         }
         WorldModifierComponent mods = WorldModifierComponent.KEY.get(sp.level());

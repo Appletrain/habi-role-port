@@ -29,7 +29,7 @@ public final class PortTargetFinders {
         double bestDist = Double.MAX_VALUE;
         for (ServerPlayer t : nearby) {
             Vec3 to = t.position().add(0, t.getEyeHeight() / 2, 0).subtract(eye).normalize();
-            if (look.dot(to) > minDot) {
+            if (look.dot(to) > minDot && player.hasLineOfSight(t)) {
                 double d = player.distanceTo(t);
                 if (d < bestDist) {
                     bestDist = d;
@@ -47,10 +47,16 @@ public final class PortTargetFinders {
         Player best = null;
         double bestD = Double.MAX_VALUE;
         for (Player other : player.level().players()) {
-            if (other == player || !GameUtils.isPlayerAliveAndSurvival(other) || !isTargetAllowed(player, other)) {
+            if (other == player
+                    || !GameUtils.isPlayerAliveAndSurvival(other)
+                    || !isTargetAllowed(player, other)
+                    || !player.hasLineOfSight(other)) {
                 continue;
             }
             Vec3 pos = other.position().add(0, other.getEyeHeight() / 2, 0);
+            if (pos.subtract(eye).dot(look) <= 0.0) {
+                continue;
+            }
             double d = distanceToLine(pos, eye, end);
             if (d < 2.0 && d < bestD) {
                 best = other;

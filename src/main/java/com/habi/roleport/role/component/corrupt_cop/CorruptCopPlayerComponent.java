@@ -38,7 +38,8 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
     private boolean thresholdInitialized;
     private boolean infiniteStaminaActive;
     private int darknessBlindnessCheckTimer;
-    private int suppressorBulletCount;
+    private boolean suppressorOwned;
+    private boolean suppressorEquipped;
     private boolean hasInstinctVision;
     /** 黑警时刻结束时瞬态允许向旁观/其他客户端同步一次关闭标志，避免一直向所有人同步私密字段。 */
     private transient boolean broadcastMomentEnd;
@@ -61,7 +62,8 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
         thresholdInitialized = false;
         infiniteStaminaActive = false;
         darknessBlindnessCheckTimer = 0;
-        suppressorBulletCount = 0;
+        suppressorOwned = false;
+        suppressorEquipped = false;
         hasInstinctVision = false;
         broadcastMomentEnd = wasMomentActive;
         sync();
@@ -69,7 +71,7 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
     }
 
     public void sync() {
-        if (!player.level().isClientSide) {
+        if (player != null && player.level() != null && !player.level().isClientSide) {
             PortComponents.sync(PortComponents.CORRUPT_COP, player);
         }
     }
@@ -81,7 +83,8 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
         visionCycleTimer = 0;
         infiniteStaminaActive = false;
         darknessBlindnessCheckTimer = 0;
-        suppressorBulletCount = 0;
+        suppressorOwned = false;
+        suppressorEquipped = false;
         hasInstinctVision = false;
         thresholdInitialized = true;
         broadcastMomentEnd = wasMomentActive;
@@ -97,34 +100,37 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
         return hasInstinctVision;
     }
 
-    public void addSuppressorBullet() {
-        suppressorBulletCount++;
-        sync();
-    }
-
-    public boolean useSuppressorBullet() {
-        if (suppressorBulletCount > 0) {
-            suppressorBulletCount--;
-            sync();
-            return true;
+    /** 一次购买永久持有并默认装上消音器；已持有时拒绝重复购买。 */
+    public boolean purchaseSuppressor() {
+        if (suppressorOwned) {
+            return false;
         }
-        return false;
+        suppressorOwned = true;
+        suppressorEquipped = true;
+        sync();
+        return true;
     }
 
-    public int getSuppressorBulletCount() {
-        return suppressorBulletCount;
+    /** 已购买消音器时免费切换装上/卸下状态（不销毁持有权）。 */
+    public boolean toggleSuppressor() {
+        if (!suppressorOwned) {
+            return false;
+        }
+        suppressorEquipped = !suppressorEquipped;
+        sync();
+        return true;
+    }
+
+    public boolean isSuppressorOwned() {
+        return suppressorOwned;
+    }
+
+    public boolean isSuppressorEquipped() {
+        return suppressorOwned && suppressorEquipped;
     }
 
     public boolean isSuppressorActive() {
-        return suppressorBulletCount > 0;
-    }
-
-    public void clearSuppressorBullets() {
-        if (suppressorBulletCount == 0) {
-            return;
-        }
-        suppressorBulletCount = 0;
-        sync();
+        return isSuppressorEquipped();
     }
 
     public void checkAndTriggerMoment(int currentAliveCount) {
@@ -326,7 +332,8 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
         tag.putBoolean("infiniteStaminaActive", infiniteStaminaActive);
         tag.putBoolean("hasInstinctVision", hasInstinctVision);
         tag.putInt("darknessBlindnessCheckTimer", darknessBlindnessCheckTimer);
-        tag.putInt("suppressorBulletCount", suppressorBulletCount);
+        tag.putBoolean("suppressorOwned", suppressorOwned);
+        tag.putBoolean("suppressorEquipped", suppressorEquipped);
     }
 
     @Override
@@ -347,8 +354,11 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
         if (tag.contains("darknessBlindnessCheckTimer")) {
             darknessBlindnessCheckTimer = tag.getInt("darknessBlindnessCheckTimer");
         }
-        if (tag.contains("suppressorBulletCount")) {
-            suppressorBulletCount = tag.getInt("suppressorBulletCount");
+        if (tag.contains("suppressorOwned")) {
+            suppressorOwned = tag.getBoolean("suppressorOwned");
+        }
+        if (tag.contains("suppressorEquipped")) {
+            suppressorEquipped = tag.getBoolean("suppressorEquipped");
         }
     }
 

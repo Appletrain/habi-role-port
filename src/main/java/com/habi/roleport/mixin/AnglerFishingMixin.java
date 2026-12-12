@@ -116,34 +116,30 @@ public abstract class AnglerFishingMixin {
         return switch (tier) {
             case "silver" -> pick(
                     random,
-                    TMMItems.DEFENSE_VIAL.getDefaultInstance(),
-                    FunnyItems.SHISIYE.getDefaultInstance(),
-                    ModItems.HANDCUFFS.getDefaultInstance(),
-                    ModItems.THROWING_AXE.getDefaultInstance(),
-                    ModItems.RIOT_SHIELD.getDefaultInstance(),
-                    ModItems.MINI_BAGUALU.getDefaultInstance(),
-                    ModItems.LIGHTUP.getDefaultInstance());
+                    TMMItems.LOCKPICK.getDefaultInstance(),
+                    TMMItems.CROWBAR.getDefaultInstance(),
+                    ModItems.FIRE_AXE.getDefaultInstance(),
+                    PortKnives.freshKnife(),
+                    ModItems.DIVING_HELMET.getDefaultInstance(),
+                    ModItems.DIVING_BOOTS.getDefaultInstance(),
+                    ModItems.HEDINGHONG.getDefaultInstance(),
+                    ModItems.HANDCUFFS.getDefaultInstance());
             case "golden" -> pick(
                     random,
+                    TMMItems.DEFENSE_VIAL.getDefaultInstance(),
                     TMMItems.REVOLVER.getDefaultInstance(),
-                    ModItems.BATON.getDefaultInstance(),
-                    TMMItems.NUNCHUCK.getDefaultInstance(),
                     ModItems.DEFIBRILLATOR.getDefaultInstance(),
-                    ModItems.HALLUCINATION_BOTTLE.getDefaultInstance());
+                    FunnyItems.SHISIYE.getDefaultInstance(),
+                    ModItems.SHORT_SHOTGUN.getDefaultInstance());
             default -> pick(
                     random,
                     ModItems.NIGHT_VISION_GLASSES.getDefaultInstance(),
-                    TMMItems.IRON_DOOR_KEY.getDefaultInstance(),
-                    PortKnives.freshKnife(),
-                    ModItems.FIRE_AXE.getDefaultInstance(),
-                    TMMItems.CROWBAR.getDefaultInstance(),
-                    TMMItems.LOCKPICK.getDefaultInstance(),
-                    ModItems.PASSBOOK.getDefaultInstance(),
-                    ModItems.DELIVERY_BOX.getDefaultInstance(),
-                    ModItems.WREATH.getDefaultInstance(),
-                    FunnyItems.PROBLEM_SET.getDefaultInstance(),
-                    TMMItems.DRAWING_BOARD.getDefaultInstance(),
-                    ModItems.BUCKET_OF_H2SO4.getDefaultInstance());
+                    ModItems.MASTER_KEY_P.getDefaultInstance(),
+                    ModItems.REINFORCEMENT.getDefaultInstance(),
+                    ModItems.LOCK_ITEM.getDefaultInstance(),
+                    ModItems.ROPE.getDefaultInstance(),
+                    TMMItems.BODY_BAG.getDefaultInstance(),
+                    TMMItems.IRON_DOOR_KEY.getDefaultInstance());
         };
     }
 
