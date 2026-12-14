@@ -207,6 +207,7 @@
   "message.habi_role_port.instant_killer.cannot_teleport_to_self": "Cannot blink to self",
   "message.habi_role_port.instant_killer.no_uses_left": "No blink uses left",
   "message.habi_role_port.instant_killer.not_enough_money": "Need %s coins",
+  "message.habi_role_port.instant_killer.safe_time": "Cannot use skill during safe time",
   "message.habi_role_port.instant_killer.target_invalid": "Invalid target",
   "message.habi_role_port.instant_killer.voodoo": "Voodoo strike!",
   "message.habi_role_port.insurgent.killer_death": "Killing the insurgent kills you too!",

@@ -13,7 +13,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.GameType;
 import org.agmas.noellesroles.init.ModEffects;
 
 import java.util.UUID;
@@ -51,7 +50,7 @@ public class SilencerPlayerWidget extends AbstractRolePlayerWidget {
             return;
         }
         SilencerPlayerComponent comp = PortComponents.SILENCER.get(player);
-        boolean dead = targetPlayer.getGameMode() != GameType.ADVENTURE;
+        boolean dead = isTargetDead(targetPlayer);
         boolean cool = comp != null && comp.isMarkCooldown();
         boolean marked = !dead && comp != null
                 && comp.hasMarkedTarget()

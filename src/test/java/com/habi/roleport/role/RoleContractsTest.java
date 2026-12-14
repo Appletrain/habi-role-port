@@ -159,13 +159,28 @@ class RoleContractsTest {
 
     @Test
     void v430GameplayContractsAndRuntimeBugGuardsHold() throws IOException {
-        // 1) 瞬杀者：100g/次，固定 3 次上限，无击杀充能死代码
+        // 1) 瞬杀者：100g/次，固定 3 次上限，无击杀充能死代码；兼容训练场 isGameRunning 且不静默吞包
         assertEquals(3, InstantKillerPlayerComponent.MAX_USES);
         assertEquals(100, InstantKillerPlayerComponent.COST_PER_USE);
         String ikComp = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/role/component/instant_killer/InstantKillerPlayerComponent.java"),
                 StandardCharsets.UTF_8);
         assertFalse(ikComp.contains("KILLS_PER_EXTRA_USE") || ikComp.contains("addKill"));
+        assertTrue(ikComp.contains("GameUtils.isGameRunning("),
+                "InstantKillerPlayerComponent must use GameUtils.isGameRunning so simulated/training matches work");
+        assertTrue(ikComp.contains("serverPlayer.closeContainer()"),
+                "InstantKillerPlayerComponent should close inventory after successful blink");
+
+        String packets = Files.readString(
+                Path.of("src/main/java/com/habi/roleport/net/PortPackets.java"),
+                StandardCharsets.UTF_8);
+        int ikHandlerStart = packets.indexOf("handleInstantKillerSelect(");
+        assertTrue(ikHandlerStart > 0);
+        String ikHandlerBody = packets.substring(ikHandlerStart);
+        assertTrue(ikHandlerBody.contains("GameUtils.isGameRunning("),
+                "handleInstantKillerSelect must check GameUtils.isGameRunning");
+        assertTrue(ikHandlerBody.contains("message.habi_role_port.instant_killer.target_invalid"),
+                "handleInstantKillerSelect must provide player feedback when target is blocked");
 
         // 2) 梦者：商店仅 2 项（无痊愈试剂），7 格清醒试剂光环常驻
         assertEquals(7.0, DreamerPlayerComponent.POTION_AURA_RADIUS);

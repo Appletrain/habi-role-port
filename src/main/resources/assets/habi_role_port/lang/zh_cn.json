@@ -207,6 +207,7 @@
   "message.habi_role_port.instant_killer.cannot_teleport_to_self": "不能瞬移到自己",
   "message.habi_role_port.instant_killer.no_uses_left": "瞬杀次数已用尽",
   "message.habi_role_port.instant_killer.not_enough_money": "需要 %s 金币",
+  "message.habi_role_port.instant_killer.safe_time": "安全时间内无法使用技能",
   "message.habi_role_port.instant_killer.target_invalid": "目标无效",
   "message.habi_role_port.instant_killer.voodoo": "巫毒一击！",
   "message.habi_role_port.insurgent.killer_death": "你击杀了起义军，遭到反噬而亡！",

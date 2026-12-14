@@ -54,7 +54,7 @@ public final class PortPackets {
             return false;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
-        if (game == null || !game.isRunning() || SilencerRole.INSTANCE == null) {
+        if (game == null || !GameUtils.isGameRunning(silencer) || SilencerRole.INSTANCE == null) {
             return false;
         }
         if (!game.isRole(silencer, SilencerRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(silencer)) {
@@ -136,16 +136,24 @@ public final class PortPackets {
             return;
         }
         if (killer.hasEffect(ModEffects.SAFE_TIME)) {
+            killer.displayClientMessage(
+                    Component.translatable("message.habi_role_port.instant_killer.safe_time")
+                            .withStyle(ChatFormatting.RED),
+                    true);
             return;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(killer.level());
-        if (game == null || !game.isRunning() || InstantKillerRole.INSTANCE == null) {
+        if (game == null || !GameUtils.isGameRunning(killer) || InstantKillerRole.INSTANCE == null) {
             return;
         }
         if (!game.isRole(killer, InstantKillerRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(killer)) {
             return;
         }
         if (SkillTargetGuardApi.isServerTargetBlocked(killer, targetUuid)) {
+            killer.displayClientMessage(
+                    Component.translatable("message.habi_role_port.instant_killer.target_invalid")
+                            .withStyle(ChatFormatting.RED),
+                    true);
             return;
         }
         InstantKillerPlayerComponent comp = PortComponents.INSTANT_KILLER.get(killer);

@@ -6,11 +6,12 @@ import com.habitrain.core.client.gui.InventoryShopLayoutAccess.CustomSeatState;
 import com.habitrain.core.client.gui.InventoryShopLayoutAccess.SeatBadgeKind;
 import io.wifi.starrailexpress.client.gui.screen.ingame.LimitedInventoryScreen;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.world.level.GameType;
+import net.minecraft.network.chat.Component;
 import org.agmas.noellesroles.init.ModEffects;
 
 /** 瞬杀师背包头像：点击瞬移到目标身后。 */
@@ -23,7 +24,14 @@ public class InstantKillerPlayerWidget extends AbstractRolePlayerWidget {
                 targetPlayer,
                 button -> {
                     LocalPlayer player = Minecraft.getInstance().player;
-                    if (player == null || player.hasEffect(ModEffects.SAFE_TIME)) {
+                    if (player == null) {
+                        return;
+                    }
+                    if (player.hasEffect(ModEffects.SAFE_TIME)) {
+                        player.displayClientMessage(
+                                Component.translatable("message.habi_role_port.instant_killer.safe_time")
+                                        .withStyle(ChatFormatting.RED),
+                                true);
                         return;
                     }
                     ClientPlayNetworking.send(
@@ -37,12 +45,13 @@ public class InstantKillerPlayerWidget extends AbstractRolePlayerWidget {
         if (player == null) {
             return;
         }
-        boolean dead = targetPlayer.getGameMode() != GameType.ADVENTURE;
-        boolean dimmed = dead || player.hasEffect(ModEffects.SAFE_TIME);
+        boolean dead = isTargetDead(targetPlayer);
+        boolean safeTime = player.hasEffect(ModEffects.SAFE_TIME);
+        boolean dimmed = dead || safeTime;
         InventoryShopLayoutAccess.setCustomSeatState(this, new CustomSeatState(
                 dead ? SeatBadgeKind.DEAD : SeatBadgeKind.NONE,
                 null,
-                null,
+                safeTime ? Component.translatable("message.habi_role_port.instant_killer.safe_time") : null,
                 dimmed
         ));
     }

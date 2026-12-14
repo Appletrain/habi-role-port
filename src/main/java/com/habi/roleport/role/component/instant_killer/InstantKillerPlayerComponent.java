@@ -86,7 +86,7 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(self.level());
         if (game == null
-                || !game.isRunning()
+                || !GameUtils.isGameRunning(self)
                 || InstantKillerRole.INSTANCE == null
                 || !game.isRole(self, InstantKillerRole.INSTANCE)
                 || !GameUtils.isPlayerAliveAndSurvival(self)) {
@@ -123,13 +123,20 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(serverPlayer.level());
         if (game == null
-                || !game.isRunning()
+                || !GameUtils.isGameRunning(serverPlayer)
                 || InstantKillerRole.INSTANCE == null
                 || !game.isRole(serverPlayer, InstantKillerRole.INSTANCE)
                 || !GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
             return false;
         }
-        if (serverPlayer.hasEffect(ModEffects.SAFE_TIME) || abilityCooldownTicks > 0) {
+        if (serverPlayer.hasEffect(ModEffects.SAFE_TIME)) {
+            serverPlayer.displayClientMessage(
+                    Component.translatable("message.habi_role_port.instant_killer.safe_time")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            return false;
+        }
+        if (abilityCooldownTicks > 0) {
             return false;
         }
         if (remainingUses <= 0) {
@@ -189,6 +196,7 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         float[] rot = computeLookAngles(serverPlayer, target);
         serverPlayer.connection.teleport(
                 serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(), rot[0], rot[1]);
+        serverPlayer.closeContainer();
 
         lockViewTarget = target.getUUID();
         lockViewTicks = LOCK_VIEW_TICKS;

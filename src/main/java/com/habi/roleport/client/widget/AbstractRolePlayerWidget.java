@@ -41,12 +41,21 @@ public abstract class AbstractRolePlayerWidget extends Button {
                 DEFAULT_NARRATION);
         this.screen = screen;
         this.targetPlayer = targetPlayer;
-        if (targetPlayer.getGameMode() != GameType.ADVENTURE) {
+        if (isTargetDead(targetPlayer)) {
             setDisplayText(Component.translatable("hud.general.dead").withStyle(ChatFormatting.DARK_RED));
         } else if (SREClient.gameComponent != null
                 && SREClient.gameComponent.isKillerTeam(targetPlayer.getProfile().getId())) {
             setDisplayText(Component.translatable("hud.general.killer_friend").withStyle(ChatFormatting.GOLD));
         }
+    }
+
+    /** 与 {@code GameUtils.isPlayerAliveAndSurvivalIgnoreShitSplit} 对齐：ADVENTURE 与 SURVIVAL 均视为存活。 */
+    public static boolean isTargetDead(PlayerInfo info) {
+        if (info == null) {
+            return true;
+        }
+        GameType gm = info.getGameMode();
+        return gm != GameType.ADVENTURE && gm != GameType.SURVIVAL;
     }
 
     protected final void renderUnlockedAvatar(GuiGraphics context, int mouseX, int mouseY, float delta) {
