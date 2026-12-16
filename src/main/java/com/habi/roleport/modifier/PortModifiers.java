@@ -13,10 +13,13 @@ import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.AreasWorldComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
+import io.wifi.starrailexpress.cca.SRERoleDataPlayerComponent;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.util.CollisionRuntimeCache;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -36,6 +39,7 @@ import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
 import org.agmas.noellesroles.game.roles.killer.insane_killer.InsaneKillerPlayerComponent;
 import org.agmas.noellesroles.init.ModItems;
+import org.agmas.noellesroles.packet.ToggleInsaneSkillC2SPacket;
 import org.agmas.noellesroles.role.ModRoles;
 import org.agmas.noellesroles.utils.RoleUtils;
 import pro.fazeclan.river.stupid_express.constants.SERoles;
@@ -309,7 +313,12 @@ public final class PortModifiers {
             var fakeDeath = InsaneKillerPlayerComponent.KEY.get(player);
             fakeDeath.deathState = ticks;
             fakeDeath.isActive = true;
+            CollisionRuntimeCache.invalidateEntity(player);
             fakeDeath.sync();
+            SRERoleDataPlayerComponent.KEY.get(player).flushDirtySlots();
+            if (player.connection != null) {
+                ServerPlayNetworking.send(player, new ToggleInsaneSkillC2SPacket(true));
+            }
         } catch (RuntimeException t) {
             HabiRolePort.LOGGER.error("[concussion] failed to activate controllable fake body", t);
         }
@@ -321,7 +330,12 @@ public final class PortModifiers {
             var fakeDeath = InsaneKillerPlayerComponent.KEY.get(player);
             fakeDeath.deathState = -1;
             fakeDeath.isActive = false;
+            CollisionRuntimeCache.invalidateEntity(player);
             fakeDeath.sync();
+            SRERoleDataPlayerComponent.KEY.get(player).flushDirtySlots();
+            if (player.connection != null) {
+                ServerPlayNetworking.send(player, new ToggleInsaneSkillC2SPacket(false));
+            }
         } catch (RuntimeException t) {
             HabiRolePort.LOGGER.error("[concussion] failed to deactivate controllable fake body", t);
         }

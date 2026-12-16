@@ -57,6 +57,8 @@ public class MoonDuelWorldComponent
     private UUID werewolfUUID;
     private int triggerThreshold;
     private boolean initialized;
+    private boolean corruptCopMomentActive;
+    private boolean onlySilencerPsychoActive;
 
     public MoonDuelWorldComponent(Level world) {
         this.world = world;
@@ -73,6 +75,8 @@ public class MoonDuelWorldComponent
         vampireUUID = null;
         werewolfUUID = null;
         initialized = true;
+        corruptCopMomentActive = false;
+        onlySilencerPsychoActive = false;
         CompoundTag after = new CompoundTag();
         writeToNbt(after, world.registryAccess());
         if (!before.equals(after)) {
@@ -82,6 +86,14 @@ public class MoonDuelWorldComponent
 
     public boolean isMoonDuelActive() {
         return moonDuelActive;
+    }
+
+    public boolean isCorruptCopMomentActive() {
+        return corruptCopMomentActive;
+    }
+
+    public boolean isOnlySilencerPsychoActive() {
+        return onlySilencerPsychoActive;
     }
 
     public int getDuelTimeRemaining() {
@@ -281,11 +293,17 @@ public class MoonDuelWorldComponent
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(world);
         if (game == null || !game.isRunning()) {
+            boolean audioChanged = corruptCopMomentActive || onlySilencerPsychoActive;
+            corruptCopMomentActive = false;
+            onlySilencerPsychoActive = false;
             if (moonDuelActive) {
                 clearDuelState();
+            } else if (audioChanged) {
+                sync();
             }
             return;
         }
+        refreshWorldAudioFlags(level, game);
         checkAndTriggerMoonDuel();
         if (!moonDuelActive) {
             return;
@@ -348,6 +366,38 @@ public class MoonDuelWorldComponent
         }
     }
 
+    private void refreshWorldAudioFlags(ServerLevel level, SREGameWorldComponent game) {
+        boolean nextCorruptCop = false;
+        boolean foundSilencerPsycho = false;
+        boolean foundOtherPsycho = false;
+        for (ServerPlayer p : level.players()) {
+            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+                continue;
+            }
+            if (!nextCorruptCop
+                    && com.habi.roleport.role.catalog.CorruptCopRole.INSTANCE != null
+                    && game.isRole(p, com.habi.roleport.role.catalog.CorruptCopRole.INSTANCE)
+                    && PortComponents.CORRUPT_COP.get(p).isCorruptCopMomentActive()) {
+                nextCorruptCop = true;
+            }
+            var psycho = io.wifi.starrailexpress.cca.SREPlayerPsychoComponent.KEY.maybeGet(p).orElse(null);
+            if (psycho != null && psycho.getPsychoTicks() > 0) {
+                if (com.habi.roleport.role.catalog.SilencerRole.INSTANCE != null
+                        && game.isRole(p, com.habi.roleport.role.catalog.SilencerRole.INSTANCE)) {
+                    foundSilencerPsycho = true;
+                } else {
+                    foundOtherPsycho = true;
+                }
+            }
+        }
+        boolean nextOnlySilencer = foundSilencerPsycho && !foundOtherPsycho;
+        if (nextCorruptCop != corruptCopMomentActive || nextOnlySilencer != onlySilencerPsychoActive) {
+            corruptCopMomentActive = nextCorruptCop;
+            onlySilencerPsychoActive = nextOnlySilencer;
+            sync();
+        }
+    }
+
     private void clearDuelState() {
         clearDuelistGlowing();
         moonDuelActive = false;
@@ -372,6 +422,8 @@ public class MoonDuelWorldComponent
         initialized = tag.getBoolean("initialized");
         vampireUUID = tag.contains("vampireUUID") ? tag.getUUID("vampireUUID") : null;
         werewolfUUID = tag.contains("werewolfUUID") ? tag.getUUID("werewolfUUID") : null;
+        corruptCopMomentActive = tag.getBoolean("corruptCopMomentActive");
+        onlySilencerPsychoActive = tag.getBoolean("onlySilencerPsychoActive");
     }
 
     @Override
@@ -386,6 +438,12 @@ public class MoonDuelWorldComponent
         }
         if (werewolfUUID != null) {
             tag.putUUID("werewolfUUID", werewolfUUID);
+        }
+        if (corruptCopMomentActive) {
+            tag.putBoolean("corruptCopMomentActive", true);
+        }
+        if (onlySilencerPsychoActive) {
+            tag.putBoolean("onlySilencerPsychoActive", true);
         }
     }
 

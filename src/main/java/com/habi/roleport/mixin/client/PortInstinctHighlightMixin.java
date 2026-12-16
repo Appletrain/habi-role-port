@@ -76,6 +76,11 @@ public abstract class PortInstinctHighlightMixin {
             }
             if (werewolf.hasEnhancedPerception()
                     && self.distanceTo(targetPlayer) <= WerewolfPlayerComponent.VAMPIRE_DETECT_RANGE) {
+                Integer serverColor = SREClient.gameComponent.getInstinctColorOverride(targetPlayer.getUUID());
+                if (serverColor != null) {
+                    cir.setReturnValue(OptionalInt.of(serverColor));
+                    return;
+                }
                 var targetRole = SREClient.gameComponent.getRole(targetPlayer);
                 if (targetRole != null && !targetRole.isInnocent() && !targetRole.isVigilanteTeam()) {
                     cir.setReturnValue(OptionalInt.of(WEREWOLF_SENSE_RED));

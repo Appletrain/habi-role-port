@@ -315,6 +315,16 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
     }
 
     @Override
+    public void writeToNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        writeToSyncNbt(tag, registryLookup);
+    }
+
+    @Override
+    public void readFromNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        readFromSyncNbt(tag, registryLookup);
+    }
+
+    @Override
     public void writeToSyncNbtWithPlayer(
             @NotNull CompoundTag tag, HolderLookup.Provider registryLookup, ServerPlayer recipient) {
         if (recipient == player) {

@@ -152,6 +152,23 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
         return false;
     }
 
+    public List<Player> getProtectedPlayersAlive() {
+        List<Player> alive = new ArrayList<>();
+        if (player == null || player.level() == null) {
+            return alive;
+        }
+        for (ProtectedInfo info : protectedPlayers) {
+            if (info.playerId == null) {
+                continue;
+            }
+            Player target = player.level().getPlayerByUUID(info.playerId);
+            if (target != null && GameUtils.isPlayerAliveAndSurvival(target)) {
+                alive.add(target);
+            }
+        }
+        return alive;
+    }
+
     /**
      * @return true if protection consumed and death should be cancelled
      */

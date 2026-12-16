@@ -47,25 +47,10 @@ public final class PortClientSilence {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null
                 || SREClient.gameComponent == null
-                || SilencerRole.INSTANCE == null) {
+                || !SREClient.gameComponent.isRunning()) {
             return false;
         }
-        boolean foundSilencerPsycho = false;
-        for (var player : client.level.players()) {
-            int psychoTicks;
-            try {
-                psychoTicks = SREPlayerPsychoComponent.KEY.get(player).getPsychoTicks();
-            } catch (RuntimeException ignored) {
-                continue;
-            }
-            if (psychoTicks <= 0) {
-                continue;
-            }
-            if (!SREClient.gameComponent.isRole(player, SilencerRole.INSTANCE)) {
-                return false;
-            }
-            foundSilencerPsycho = true;
-        }
-        return foundSilencerPsycho;
+        var state = com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent.KEY.get(client.level);
+        return state != null && state.isOnlySilencerPsychoActive();
     }
 }

@@ -45,7 +45,7 @@ public final class InstantKillerRole {
                 return PortShops.instantKiller();
             }
 
-            /** 出刀后 10s CD。耗尽刀禁止蓄力。 */
+            /** 耗尽刀禁止蓄力；冷却仅在真正命中时施加，避免提前打断 KnifeStabPayload。 */
             @Override
             public boolean onUseKnife(Player player) {
                 if (PortKnives.isMainHandDepleted(player)) {
@@ -56,9 +56,6 @@ public final class InstantKillerRole {
                                 true);
                     }
                     return false;
-                }
-                if (player instanceof ServerPlayer sp) {
-                    sp.getCooldowns().addCooldown(TMMItems.KNIFE, 10 * 20);
                 }
                 return true;
             }
@@ -79,6 +76,8 @@ public final class InstantKillerRole {
                     sp.getCooldowns().addCooldown(TMMItems.KNIFE, 10 * 20);
                 }
                 GameUtils.killPlayer(victim, true, killer, GameConstants.DeathReasons.VOODOO);
+                victim.playSound(io.wifi.starrailexpress.index.TMMSounds.ITEM_KNIFE_STAB, 1.0F, 1.0F);
+                killer.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
                 return false;
             }
         }.setComponentKey(PortComponents.INSTANT_KILLER)
@@ -106,23 +105,36 @@ public final class InstantKillerRole {
             return game != null && game.isRole(info.killer(), INSTANCE);
         });
 
-        // 仅在目标真正死于瞬杀师巫毒击杀时扣刀耐久（v4.3.0 设定：瞬杀固定 3 次，击杀不加次数）。
+        // 确认真实死亡后结算：巫毒刀扣耐久 + 每击杀 2 人增加 1 次瞬移次数。
         OnPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
-            if (victim == null || victim.level().isClientSide || INSTANCE == null) {
+            if (victim == null || victim.level().isClientSide || INSTANCE == null || victim == killer) {
                 return;
             }
-            if (!(killer instanceof ServerPlayer sp) || !GameConstants.DeathReasons.VOODOO.equals(deathReason)) {
+            if (!(killer instanceof ServerPlayer sp)) {
                 return;
             }
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(sp.level());
-            if (game == null || !game.isRunning() || !game.isRole(sp, INSTANCE)) {
+            if (game == null || !GameUtils.isGameRunning(sp) || !game.isRole(sp, INSTANCE)) {
                 return;
             }
-            PortKnives.consumeAfterHit(sp);
-            sp.displayClientMessage(
-                    Component.translatable("message.habi_role_port.instant_killer.voodoo")
-                            .withStyle(ChatFormatting.DARK_PURPLE),
-                    true);
+            if (GameConstants.DeathReasons.VOODOO.equals(deathReason)) {
+                PortKnives.consumeAfterHit(sp);
+                sp.displayClientMessage(
+                        Component.translatable("message.habi_role_port.instant_killer.voodoo")
+                                .withStyle(ChatFormatting.DARK_PURPLE),
+                        true);
+            }
+            var comp = PortComponents.INSTANT_KILLER.get(sp);
+            if (comp != null) {
+                comp.addKill();
+                sp.displayClientMessage(
+                        Component.translatable(
+                                        "message.habi_role_port.instant_killer.kill_added",
+                                        victim.getName(),
+                                        comp.getRemainingUses())
+                                .withStyle(ChatFormatting.GREEN),
+                        false);
+            }
         });
     }
 }

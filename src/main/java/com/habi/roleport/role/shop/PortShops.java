@@ -143,7 +143,7 @@ public final class PortShops {
                 blackout(200));
     }
 
-    /** 梦者商店：随机护盾 50 金（一次）+ 清醒试剂 200 金（对齐 v4.3.0 设定）。 */
+    /** 梦者商店：随机护盾 50 金（一次）+ 清醒试剂 200 金 + 痊愈试剂 200 金。 */
     public static List<ShopEntry> dreamer() {
         ItemStack shield = Items.TOTEM_OF_UNDYING.getDefaultInstance();
         shield.set(
@@ -176,7 +176,7 @@ public final class PortShops {
                 return comp != null && comp.purchaseRandomShield();
             }
         };
-        return List.of(randomShield, clearMindedPotion());
+        return List.of(randomShield, clearMindedPotion(), healingReagent());
     }
 
     public static ShopEntry clearMindedPotion() {
@@ -206,6 +206,72 @@ public final class PortShops {
         }
         CustomData data = stack.get(DataComponents.CUSTOM_DATA);
         return data != null && data.copyTag().getBoolean("habi_role_port_clear_minded_potion");
+    }
+
+    public static final int DREAMER_HEALING_REAGENT_PRICE = 200;
+
+    public static ShopEntry healingReagent() {
+        ItemStack reagent = new ItemStack(Items.GLOWSTONE_DUST);
+        reagent.set(
+                DataComponents.CUSTOM_NAME,
+                Component.translatable("item.habi_role_port.healing_reagent")
+                        .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+        var tag = CustomData.EMPTY.copyTag();
+        tag.putBoolean("habi_role_port_healing_reagent", true);
+        reagent.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        reagent.set(
+                DataComponents.LORE,
+                new ItemLore(List.of(
+                        Component.translatable("item.habi_role_port.healing_reagent.lore1")
+                                .withStyle(ChatFormatting.GRAY),
+                        Component.translatable("item.habi_role_port.healing_reagent.lore2")
+                                .withStyle(ChatFormatting.GRAY),
+                        Component.translatable("item.habi_role_port.healing_reagent.lore3")
+                                .withStyle(ChatFormatting.GRAY),
+                        Component.translatable("item.habi_role_port.healing_reagent.lore4")
+                                .withStyle(ChatFormatting.DARK_GRAY),
+                        Component.translatable("item.habi_role_port.healing_reagent.lore5")
+                                .withStyle(ChatFormatting.GOLD))));
+        return new ShopEntry(reagent, DREAMER_HEALING_REAGENT_PRICE, ShopEntry.Type.TOOL) {
+            @Override
+            public boolean canBuy(@NotNull Player player) {
+                if (!super.canBuy(player)) {
+                    return false;
+                }
+                DreamerPlayerComponent comp = PortComponents.DREAMER.get(player);
+                return comp != null && !comp.getProtectedPlayersAlive().isEmpty();
+            }
+
+            @Override
+            public boolean onBuy(@NotNull Player player) {
+                DreamerPlayerComponent comp = PortComponents.DREAMER.get(player);
+                if (comp == null) {
+                    return false;
+                }
+                List<Player> protectedPlayers = comp.getProtectedPlayersAlive();
+                if (protectedPlayers.isEmpty()) {
+                    player.displayClientMessage(
+                            Component.translatable("message.habi_role_port.dreamer.no_protected_player")
+                                    .withStyle(ChatFormatting.RED),
+                            true);
+                    return false;
+                }
+                Player target = protectedPlayers.get(player.level().random.nextInt(protectedPlayers.size()));
+                boolean success = comp.triggerProtect(target);
+                if (success) {
+                    player.displayClientMessage(
+                            Component.translatable("message.habi_role_port.dreamer.healing_reagent_used")
+                                    .withStyle(ChatFormatting.GREEN),
+                            true);
+                } else {
+                    player.displayClientMessage(
+                            Component.translatable("message.habi_role_port.dreamer.healing_reagent_failed")
+                                    .withStyle(ChatFormatting.RED),
+                            true);
+                }
+                return success;
+            }
+        };
     }
 
     public static final int CORRUPT_COP_SUPPRESSOR_PRICE = 250;

@@ -25,6 +25,7 @@ public final class HabiRolePort implements ModInitializer {
         PortPackets.register();
         PortRoles.init();
         PortModifiers.init();
+        com.habi.roleport.role.event.PortInstinctVisibility.register();
         // 其它模组可能在我们之后才 registerRole；进服前再扫一遍 ROLES
         ServerLifecycleEvents.SERVER_STARTING.register(server -> ForeignRoleCleanup.stripFromRegistry());
         LOGGER.info("[habi_role_port] initialized (custom roles + modifiers only)");

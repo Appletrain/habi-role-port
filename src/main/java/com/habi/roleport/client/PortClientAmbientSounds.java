@@ -33,19 +33,15 @@ public final class PortClientAmbientSounds {
                         SoundSource.MASTER,
                         player -> {
                             if (SREClient.gameComponent == null
-                                    || !SREClient.gameComponent.isRunning()
-                                    || CorruptCopRole.INSTANCE == null) {
+                                    || !SREClient.gameComponent.isRunning()) {
                                 return false;
                             }
                             var level = Minecraft.getInstance().level;
                             if (level == null) {
                                 return false;
                             }
-                            return level.players().stream().anyMatch(other ->
-                                    GameUtils.isPlayerAliveAndSurvival(other)
-                                            && SREClient.gameComponent.isRole(other, CorruptCopRole.INSTANCE)
-                                            && PortComponents.CORRUPT_COP.get(other)
-                                                    .isCorruptCopMomentActive());
+                            MoonDuelWorldComponent state = MoonDuelWorldComponent.KEY.get(level);
+                            return state != null && state.isCorruptCopMomentActive();
                         },
                         0.1667F,
                         10,

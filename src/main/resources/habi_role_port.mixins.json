@@ -8,6 +8,7 @@
     "ClearMindedPotionDropMixin",
     "ClearMindedPotionPlayerDropMixin",
     "ConcussionFakeBodySyncMixin",
+    "CorruptCopCrowbarCooldownMixin",
     "CorruptCopGunSuppressorMixin",
     "CorruptCopHandcuffBlockMixin",
     "CorruptCopTracerServerMixin",

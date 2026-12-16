@@ -66,9 +66,9 @@ class RoleContractsTest {
         assertTrue(comp.isSuppressorActive());
 
         CompoundTag nbt = new CompoundTag();
-        comp.writeToSyncNbt(nbt, null);
+        comp.writeToNbt(nbt, null);
         CorruptCopPlayerComponent restored = new CorruptCopPlayerComponent(null);
-        restored.readFromSyncNbt(nbt, null);
+        restored.readFromNbt(nbt, null);
         assertTrue(restored.isSuppressorOwned());
         assertTrue(restored.isSuppressorEquipped());
 
@@ -102,6 +102,8 @@ class RoleContractsTest {
                 Path.of("src/main/resources/habi_role_port.mixins.json"), StandardCharsets.UTF_8);
         assertTrue(mixinsJson.contains("CorruptCopHandcuffBlockMixin"),
                 "CorruptCopHandcuffBlockMixin must be registered in habi_role_port.mixins.json");
+        assertTrue(mixinsJson.contains("CorruptCopCrowbarCooldownMixin"),
+                "CorruptCopCrowbarCooldownMixin must be registered in habi_role_port.mixins.json");
 
         String suppressorMixin = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/mixin/CorruptCopGunSuppressorMixin.java"), StandardCharsets.UTF_8);
@@ -159,13 +161,22 @@ class RoleContractsTest {
 
     @Test
     void v430GameplayContractsAndRuntimeBugGuardsHold() throws IOException {
-        // 1) 瞬杀者：100g/次，固定 3 次上限，无击杀充能死代码；兼容训练场 isGameRunning 且不静默吞包
+        // 1) 瞬杀者：50g/次，初始 3 次，每击杀 2 人 +1 次，无 1s 锁视角；兼容训练场 isGameRunning 且不静默吞包
         assertEquals(3, InstantKillerPlayerComponent.MAX_USES);
-        assertEquals(100, InstantKillerPlayerComponent.COST_PER_USE);
+        assertEquals(50, InstantKillerPlayerComponent.COST_PER_USE);
+        assertEquals(2, InstantKillerPlayerComponent.KILLS_PER_EXTRA_USE);
+        InstantKillerPlayerComponent ikInstance = new InstantKillerPlayerComponent(null);
+        assertEquals(3, ikInstance.getRemainingUses());
+        ikInstance.addKill();
+        assertEquals(3, ikInstance.getRemainingUses());
+        ikInstance.addKill();
+        assertEquals(4, ikInstance.getRemainingUses());
+
         String ikComp = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/role/component/instant_killer/InstantKillerPlayerComponent.java"),
                 StandardCharsets.UTF_8);
-        assertFalse(ikComp.contains("KILLS_PER_EXTRA_USE") || ikComp.contains("addKill"));
+        assertFalse(ikComp.contains("LOCK_VIEW_TICKS") || ikComp.contains("lockViewTicks"),
+                "InstantKillerPlayerComponent must not lock camera for 1s after blink");
         assertTrue(ikComp.contains("GameUtils.isGameRunning("),
                 "InstantKillerPlayerComponent must use GameUtils.isGameRunning so simulated/training matches work");
         assertTrue(ikComp.contains("serverPlayer.closeContainer()"),
@@ -182,17 +193,20 @@ class RoleContractsTest {
         assertTrue(ikHandlerBody.contains("message.habi_role_port.instant_killer.target_invalid"),
                 "handleInstantKillerSelect must provide player feedback when target is blocked");
 
-        // 2) 梦者：商店仅 2 项（无痊愈试剂），7 格清醒试剂光环常驻
+        // 2) 梦者：商店含随机护盾 + 清醒试剂 + 200g 痊愈试剂，7 格清醒试剂光环常驻
         assertEquals(7.0, DreamerPlayerComponent.POTION_AURA_RADIUS);
         assertEquals(40, DreamerPlayerComponent.POTION_AURA_INTERVAL_TICKS);
+        assertEquals(200, PortShops.DREAMER_HEALING_REAGENT_PRICE);
         String shops = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/role/shop/PortShops.java"), StandardCharsets.UTF_8);
-        assertFalse(shops.contains("healingReagent") || shops.contains("healing_reagent"),
-                "Dreamer shop must not contain post-4.3.0 healing reagent");
+        assertTrue(shops.contains("healingReagent()") && shops.contains("item.habi_role_port.healing_reagent"),
+                "Dreamer shop must include 200g healing reagent");
 
-        // 3) 钓鱼佬：木竿为 7 项纯辅助池（无开局白嫖真刀或硫酸桶），银竿含真刀/消防斧，金竿含短管霰弹枪
+        // 3) 钓鱼佬：需等待鱼咬钩（nibble > 0）；木竿为 7 项纯辅助池，银竿含真刀/消防斧，金竿含短管霰弹枪
         String anglerMixin = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/mixin/AnglerFishingMixin.java"), StandardCharsets.UTF_8);
+        assertTrue(anglerMixin.contains("this.nibble <= 0"),
+                "AnglerFishingMixin must require vanilla nibble > 0 fish bite before awarding loot");
         assertFalse(anglerMixin.contains("BUCKET_OF_H2SO4"), "Wooden rod must not drop sulfuric acid bucket");
         int defaultIdx = anglerMixin.indexOf("default -> pick(");
         assertTrue(defaultIdx > 0);
@@ -202,7 +216,13 @@ class RoleContractsTest {
         assertTrue(anglerMixin.contains("SHORT_SHOTGUN") && anglerMixin.contains("DIVING_HELMET"),
                 "Angler pools must match v4.3.0 silver/golden tiers");
 
-        // 4) P0 运行时守卫：初拥不使用 1.21.1 超高跳 JUMP 250，视线目标带 hasLineOfSight，胜利事件尊重起义军复活
+        // 4) 服务端权威本能透视与时刻状态同步注册校验
+        String mainInit = Files.readString(
+                Path.of("src/main/java/com/habi/roleport/HabiRolePort.java"), StandardCharsets.UTF_8);
+        assertTrue(mainInit.contains("PortInstinctVisibility.register()"),
+                "HabiRolePort must register server-side PortInstinctVisibility");
+
+        // 5) P0 运行时守卫：初拥不使用 1.21.1 超高跳 JUMP 250，视线目标带 hasLineOfSight，胜利事件尊重起义军复活
         String vampireComp = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/role/component/vampire/VampirePlayerComponent.java"),
                 StandardCharsets.UTF_8)
@@ -220,20 +240,22 @@ class RoleContractsTest {
                 Path.of("src/main/java/com/habi/roleport/role/event/PortWinEvents.java"), StandardCharsets.UTF_8);
         assertTrue(winEvents.contains("hasPendingInsurgentRevive") && winEvents.contains("AllowPlayerDevoured"));
 
-        // 5) 废弃翻译键清理校验
-        List<String> removedKeys = List.of(
+        // 6) 翻译键完整性校验
+        List<String> requiredKeys = List.of(
                 "item.habi_role_port.healing_reagent",
                 "message.habi_role_port.dreamer.healing_reagent_used",
+                "message.habi_role_port.dreamer.healing_reagent_failed",
+                "message.habi_role_port.dreamer.no_protected_player",
                 "message.habi_role_port.instant_killer.extra_use_gained",
                 "message.habi_role_port.instant_killer.kill_added");
         for (String langFile : List.of("zh_cn.json", "en_us.json")) {
             JsonObject json = JsonParser.parseString(Files.readString(
                     Path.of("src/main/resources/assets/habi_role_port/lang/" + langFile),
                     StandardCharsets.UTF_8)).getAsJsonObject();
-            for (String dead : removedKeys) {
-                assertFalse(json.has(dead), langFile + " must not retain removed key: " + dead);
+            for (String required : requiredKeys) {
+                assertTrue(json.has(required), langFile + " must define key: " + required);
             }
-            assertTrue(json.get("hud.habi_role_port.instant_killer.player_selection").getAsString().contains("100"));
+            assertTrue(json.get("hud.habi_role_port.instant_killer.player_selection").getAsString().contains("50"));
         }
     }
 }

@@ -32,6 +32,9 @@ public abstract class AnglerFishingMixin {
     @Nullable
     public abstract Player getPlayerOwner();
 
+    @Shadow
+    private int nibble;
+
     @Unique
     private static final String ANGLER_TAG = "angler_fishing_rod";
 
@@ -58,21 +61,14 @@ public abstract class AnglerFishingMixin {
             return;
         }
 
-        if (!hook.isInWater() || hook.tickCount < 40) {
+        if (!hook.isInWater() || this.nibble <= 0) {
             hook.discard();
             cir.setReturnValue(0);
             cir.cancel();
             return;
         }
-        double biteProbability = Math.min(0.7, hook.tickCount / 600.0);
         long seed = player.level().getGameTime() + player.blockPosition().asLong() + hook.getId();
         Random random = new Random(seed);
-        if (random.nextDouble() >= biteProbability) {
-            hook.discard();
-            cir.setReturnValue(0);
-            cir.cancel();
-            return;
-        }
         ItemStack loot = randomLoot(tier, random);
         if (loot.isEmpty()) {
             hook.discard();
@@ -86,12 +82,7 @@ public abstract class AnglerFishingMixin {
         player.displayClientMessage(
                 Component.translatable("message.habi_role_port.angler.caught", loot.getHoverName()), true);
 
-        if (!player.getAbilities().instabuild) {
-            EquipmentSlot slot = player.getOffhandItem() == fishingRod
-                    ? EquipmentSlot.OFFHAND
-                    : EquipmentSlot.MAINHAND;
-            fishingRod.hurtAndBreak(1, player, slot);
-        }
+        // FishingRodItem#use applies hurtAndBreak(returnValue, player, slot) automatically.
         hook.discard();
         cir.setReturnValue(1);
         cir.cancel();

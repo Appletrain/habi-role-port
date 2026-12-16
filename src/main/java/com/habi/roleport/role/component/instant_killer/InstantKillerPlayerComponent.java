@@ -18,7 +18,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -26,22 +25,20 @@ import org.agmas.noellesroles.init.ModEffects;
 import org.jetbrains.annotations.NotNull;
 import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 
-import java.util.Set;
 import java.util.UUID;
 
-/** 瞬杀师：花金币瞬移到目标身后 + 隐身（v4.3.0 设定：100 金/次，整局固定 3 次）。 */
+/** 瞬杀师：花 50 金币瞬移到目标身后 + 隐身（初始 3 次，每击杀 2 人 +1 次）。 */
 public class InstantKillerPlayerComponent implements RoleComponent, ServerTickingComponent {
     public static final int MAX_USES = 3;
-    public static final int COST_PER_USE = 100;
+    public static final int COST_PER_USE = 50;
+    public static final int KILLS_PER_EXTRA_USE = 2;
     private static final int INVISIBILITY_DURATION = 200;
-    private static final int LOCK_VIEW_TICKS = 20;
     private static final int ABILITY_COOLDOWN_TICKS = 20;
 
     private final Player player;
     private int remainingUses = MAX_USES;
-    private int lockViewTicks;
+    private int killCount = 0;
     private int abilityCooldownTicks;
-    private UUID lockViewTarget;
 
     public InstantKillerPlayerComponent(Player player) {
         this.player = player;
@@ -55,9 +52,8 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
     @Override
     public void init() {
         remainingUses = MAX_USES;
-        lockViewTicks = 0;
+        killCount = 0;
         abilityCooldownTicks = 0;
-        lockViewTarget = null;
         sync();
     }
 
@@ -67,7 +63,7 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
     }
 
     public void sync() {
-        if (!player.level().isClientSide) {
+        if (player != null && !player.level().isClientSide) {
             PortComponents.sync(PortComponents.INSTANT_KILLER, player);
         }
     }
@@ -76,44 +72,28 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         return remainingUses;
     }
 
+    public int getKillCount() {
+        return killCount;
+    }
+
+    public void addKill() {
+        killCount++;
+        if (killCount % KILLS_PER_EXTRA_USE == 0) {
+            remainingUses++;
+            if (player instanceof ServerPlayer serverPlayer) {
+                serverPlayer.displayClientMessage(
+                        Component.translatable("message.habi_role_port.instant_killer.extra_use_gained", remainingUses)
+                                .withStyle(ChatFormatting.GREEN),
+                        false);
+            }
+            sync();
+        }
+    }
+
     @Override
     public void serverTick() {
         if (abilityCooldownTicks > 0) {
             abilityCooldownTicks--;
-        }
-        if (lockViewTicks <= 0 || !(player instanceof ServerPlayer self) || lockViewTarget == null) {
-            return;
-        }
-        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(self.level());
-        if (game == null
-                || !GameUtils.isGameRunning(self)
-                || InstantKillerRole.INSTANCE == null
-                || !game.isRole(self, InstantKillerRole.INSTANCE)
-                || !GameUtils.isPlayerAliveAndSurvival(self)) {
-            lockViewTicks = 0;
-            lockViewTarget = null;
-            return;
-        }
-        ServerPlayer target = self.server.getPlayerList().getPlayer(lockViewTarget);
-        if (target == null
-                || target.level() != self.level()
-                || !GameUtils.isPlayerAliveAndSurvival(target)) {
-            lockViewTicks = 0;
-            lockViewTarget = null;
-            return;
-        }
-        lockViewTicks--;
-        float[] rot = computeLookAngles(self, target);
-        // 仅锁定朝向，保持 X/Y/Z 相对位移为 0，避免把玩家拉回原坐标阻碍移动。
-        self.connection.teleport(
-                0.0,
-                0.0,
-                0.0,
-                rot[0],
-                rot[1],
-                Set.of(RelativeMovement.X, RelativeMovement.Y, RelativeMovement.Z));
-        if (lockViewTicks <= 0) {
-            lockViewTarget = null;
         }
     }
 
@@ -175,14 +155,15 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         }
 
         Vec3 destination = computeSafeBehindPosition(serverPlayer, target);
+        float[] rot = computeLookAngles(destination, serverPlayer.getEyeHeight(serverPlayer.getPose()), target);
         shop.addToBalance(-COST_PER_USE);
         serverPlayer.teleportTo(
                 target.serverLevel(),
                 destination.x,
                 destination.y,
                 destination.z,
-                serverPlayer.getYRot(),
-                serverPlayer.getXRot());
+                rot[0],
+                rot[1]);
         serverPlayer.addEffect(
                 new MobEffectInstance(MobEffects.INVISIBILITY, INVISIBILITY_DURATION, 0, false, false, false));
         serverPlayer.level().playSound(
@@ -192,14 +173,8 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
                 SoundSource.PLAYERS,
                 1.0F,
                 1.0F);
-
-        float[] rot = computeLookAngles(serverPlayer, target);
-        serverPlayer.connection.teleport(
-                serverPlayer.getX(), serverPlayer.getY(), serverPlayer.getZ(), rot[0], rot[1]);
         serverPlayer.closeContainer();
 
-        lockViewTarget = target.getUUID();
-        lockViewTicks = LOCK_VIEW_TICKS;
         abilityCooldownTicks = ABILITY_COOLDOWN_TICKS;
 
         remainingUses--;
@@ -245,12 +220,15 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         return false;
     }
 
-    private static float[] computeLookAngles(ServerPlayer self, ServerPlayer target) {
-        double dx = target.getX() - self.getX();
+    private static float[] computeLookAngles(Vec3 fromPos, float fromEyeHeight, ServerPlayer target) {
+        double dx = target.getX() - fromPos.x;
         double dy = (target.getY() + target.getEyeHeight(target.getPose()))
-                - (self.getY() + self.getEyeHeight(self.getPose()));
-        double dz = target.getZ() - self.getZ();
+                - (fromPos.y + fromEyeHeight);
+        double dz = target.getZ() - fromPos.z;
         double horizontal = Math.sqrt(dx * dx + dz * dz);
+        if (horizontal < 1.0E-4) {
+            return new float[] {target.getYRot(), target.getXRot()};
+        }
         float yaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90);
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, horizontal));
         return new float[] {yaw, pitch};
@@ -262,12 +240,24 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
     }
 
     @Override
+    public void writeToNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        writeToSyncNbt(tag, registryLookup);
+    }
+
+    @Override
+    public void readFromNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        readFromSyncNbt(tag, registryLookup);
+    }
+
+    @Override
     public void writeToSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
         tag.putInt("remainingUses", remainingUses);
+        tag.putInt("killCount", killCount);
     }
 
     @Override
     public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
         remainingUses = tag.contains("remainingUses") ? tag.getInt("remainingUses") : MAX_USES;
+        killCount = tag.contains("killCount") ? tag.getInt("killCount") : 0;
     }
 }

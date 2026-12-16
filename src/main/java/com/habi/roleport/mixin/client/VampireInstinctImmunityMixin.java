@@ -35,8 +35,21 @@ public abstract class VampireInstinctImmunityMixin {
             Entity target, CallbackInfoReturnable<OptionalInt> cir) {
         if (!(target instanceof Player targetPlayer)
                 || SREClient.gameComponent == null
-                || !SREClient.gameComponent.isRunning()
-                || VampireRole.INSTANCE == null
+                || !SREClient.gameComponent.isRunning()) {
+            return;
+        }
+
+        Player viewer = Minecraft.getInstance().player;
+        if (viewer != null && GameUtils.isPlayerSpectatingOrCreative(viewer)) {
+            return;
+        }
+
+        if (SREClient.gameComponent.isInstinctHidden(targetPlayer.getUUID())) {
+            cir.setReturnValue(OptionalInt.empty());
+            return;
+        }
+
+        if (VampireRole.INSTANCE == null
                 || !SREClient.gameComponent.isRole(targetPlayer, VampireRole.INSTANCE)) {
             return;
         }
@@ -46,8 +59,12 @@ public abstract class VampireInstinctImmunityMixin {
             return;
         }
 
-        Player viewer = Minecraft.getInstance().player;
         if (viewer != null && GameUtils.isPlayerAliveAndSurvival(viewer)) {
+            if (com.habi.roleport.role.catalog.BloodServantRole.INSTANCE != null
+                    && SREClient.gameComponent.isRole(viewer, com.habi.roleport.role.catalog.BloodServantRole.INSTANCE)
+                    && targetPlayer.getUUID().equals(PortComponents.BLOOD_SERVANT.get(viewer).getMasterUuid())) {
+                return;
+            }
             if (SREClient.gameComponent.isRole(viewer, VampireRole.INSTANCE)
                     && PortComponents.VAMPIRE.get(viewer).hasInstinctVision()) {
                 return;
