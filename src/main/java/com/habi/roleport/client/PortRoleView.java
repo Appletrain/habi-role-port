@@ -1,5 +1,6 @@
 package com.habi.roleport.client;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.net.payload.InstantKillerSelectC2SPacket;
 import com.habi.roleport.net.payload.SilencerSelectC2SPacket;
@@ -12,7 +13,7 @@ import com.habitrain.core.api.client.input.ClientInputLockApi;
 import com.habitrain.core.api.role.v2.EntitySoundSuppressionApi;
 import com.habitrain.core.api.role.v2.client.RoleInventoryPanelSpec;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.contract.client.HudVisibilityGate;
 import io.wifi.starrailexpress.contract.client.RoleViewEvents;
 import io.wifi.starrailexpress.event.client.OnRenderRoleName;
@@ -89,20 +90,20 @@ public final class PortRoleView {
     }
 
     private static boolean active(Player self, SRERole role) {
-        var game = SREClient.gameComponent;
+        var game = RoleClient.game();
         return role != null && game != null && game.isRunning() && game.isRole(self, role)
-                && GameUtils.isPlayerAliveAndSurvival(self);
+                && PlayerParticipation.isActive(self);
     }
 
     private static OptionalInt instinct(Entity target, OptionalInt current) {
         var self = Minecraft.getInstance().player;
         if (self == null) return current;
         if (PortComponents.isSwallowed(self)) return OptionalInt.empty();
-        var game = SREClient.gameComponent;
+        var game = RoleClient.game();
         if (!(target instanceof Player other) || game == null || !game.isRunning()) return current;
         var id = other.getUUID();
         if (!GameUtils.isPlayerSpectatingOrCreative(self) && game.isInstinctHidden(id)) return OptionalInt.empty();
-        if (!GameUtils.isPlayerAliveAndSurvival(other)) return current;
+        if (!PlayerParticipation.isActive(other)) return current;
         var duel = MoonDuelWorldComponent.get(self.level());
         if (duel != null && duel.isDuelist(id)) return OptionalInt.of(0xFFFFFF);
         if (active(self, SilencerRole.INSTANCE)) {

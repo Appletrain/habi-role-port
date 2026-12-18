@@ -8,7 +8,7 @@ import com.habi.roleport.role.shop.PortShops;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -44,7 +44,7 @@ public final class DreamerEventHandler {
                 return true;
             }
             for (Player p : player.level().players()) {
-                if (!game.isRole(p, DreamerRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (!game.isRole(p, DreamerRole.INSTANCE) || !PlayerParticipation.isActive(p)) {
                     continue;
                 }
                 DreamerPlayerComponent comp = PortComponents.DREAMER.get(p);
@@ -75,7 +75,7 @@ public final class DreamerEventHandler {
         }
         List<Player> protectedAlive = new ArrayList<>();
         for (Player p : victim.level().players()) {
-            if (p != victim && comp.hasProtected(p) && GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (p != victim && comp.hasProtected(p) && PlayerParticipation.isActive(p)) {
                 protectedAlive.add(p);
             }
         }
@@ -113,7 +113,7 @@ public final class DreamerEventHandler {
             if (game == null
                     || !game.isRunning()
                     || DreamerRole.INSTANCE == null
-                    || !GameUtils.isPlayerAliveAndSurvival(player)
+                    || !PlayerParticipation.isActive(player)
                     || player.hasEffect(ModEffects.SAFE_TIME)) {
                 return InteractionResultHolder.fail(stack);
             }

@@ -1,11 +1,12 @@
 package com.habi.roleport.role.component.taotie;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.compat.TrainVoicePlugin;
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.contract.match.RoundTime;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -23,8 +24,8 @@ import java.util.UUID;
 
 /** 被饕餮吞噬状态：同步给本人供客户端屏蔽聊天/视角/高亮使用。 */
 public class SwallowedPlayerComponent implements RoleComponent, ServerTickingComponent {
-    public static final int DIGESTION_TIME = GameConstants.getInTicks(3, 0);
-    public static final int COUNTDOWN_NOTICE_TICKS = GameConstants.getInTicks(0, 30);
+    public static final int DIGESTION_TIME = RoundTime.ticks(3, 0);
+    public static final int COUNTDOWN_NOTICE_TICKS = RoundTime.ticks(0, 30);
 
     private final Player player;
     private boolean isSwallowed;
@@ -146,7 +147,7 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
         }
         Player taotie = swallowedBy == null ? null : world.getPlayerByUUID(swallowedBy);
         if (taotie == null
-                || !GameUtils.isPlayerAliveAndSurvival(taotie)
+                || !PlayerParticipation.isActive(taotie)
                 || com.habi.roleport.role.catalog.TaotieRole.INSTANCE == null
                 || !game.isRole(taotie, com.habi.roleport.role.catalog.TaotieRole.INSTANCE)) {
             release(player.position());

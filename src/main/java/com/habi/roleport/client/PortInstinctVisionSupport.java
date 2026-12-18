@@ -2,8 +2,8 @@ package com.habi.roleport.client;
 
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.SRERole;
-import io.wifi.starrailexpress.client.SREClient;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.api.role.RoleClient;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -23,19 +23,19 @@ public final class PortInstinctVisionSupport {
         if (self == null || !(target instanceof Player targetPlayer)) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (SREClient.gameComponent == null || !SREClient.gameComponent.isRunning()) {
+        if (RoleClient.game() == null || !RoleClient.game().isRunning()) {
             return TrueFalseAndCustomResult.pass();
         }
         if (requiredRole == null
-                || !GameUtils.isPlayerAliveAndSurvival(self)
-                || !SREClient.gameComponent.isRole(self, requiredRole)) {
+                || !PlayerParticipation.isActive(self)
+                || !RoleClient.game().isRole(self, requiredRole)) {
             return TrueFalseAndCustomResult.pass();
         }
         if (!hasVision.test(self)) {
             return TrueFalseAndCustomResult.pass();
         }
         if (targetPlayer.getUUID().equals(self.getUUID())
-                || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)) {
+                || !PlayerParticipation.isActive(targetPlayer)) {
             return TrueFalseAndCustomResult.pass();
         }
         if (PortComponents.isSwallowed(targetPlayer)) {

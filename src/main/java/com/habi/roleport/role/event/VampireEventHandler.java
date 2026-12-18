@@ -13,7 +13,7 @@ import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.event.AllowPlayerDeath;
 import io.wifi.starrailexpress.event.AllowPlayerDeathWithKiller;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,7 +42,7 @@ public final class VampireEventHandler {
                                     SREGameWorldComponent game = SREGameWorldComponent.KEY.get(p.level());
                                     if (game == null
                                             || !game.isRunning()
-                                            || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                                            || !PlayerParticipation.isActive(p)) {
                                         return false;
                                     }
                                     ServerPlayer target =
@@ -71,7 +71,7 @@ public final class VampireEventHandler {
                                     SREGameWorldComponent game = SREGameWorldComponent.KEY.get(p.level());
                                     if (game == null
                                             || !game.isRunning()
-                                            || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                                            || !PlayerParticipation.isActive(p)) {
                                         return false;
                                     }
                                     Player target = PortTargetFinders.findLineTarget(p, 100.0);
@@ -186,7 +186,7 @@ public final class VampireEventHandler {
             int aliveServants = 0;
             ServerPlayer master = null;
             for (ServerPlayer p : sp.serverLevel().players()) {
-                if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (!PlayerParticipation.isActive(p)) {
                     continue;
                 }
                 if (currentGame.isRole(p, BloodServantRole.INSTANCE)) {
@@ -221,7 +221,7 @@ public final class VampireEventHandler {
             return;
         }
         for (Player player : victim.level().players()) {
-            if (player == victim || !GameUtils.isPlayerAliveAndSurvival(player)) {
+            if (player == victim || !PlayerParticipation.isActive(player)) {
                 continue;
             }
             if (game.isRole(player, WerewolfRole.INSTANCE)) {

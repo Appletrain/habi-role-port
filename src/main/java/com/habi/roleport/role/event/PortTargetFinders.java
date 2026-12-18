@@ -2,7 +2,7 @@ package com.habi.roleport.role.event;
 
 import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
 import io.wifi.starrailexpress.event.AllowPlayerMarked;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -21,7 +21,7 @@ public final class PortTargetFinders {
         Vec3 look = player.getLookAngle();
         AABB box = new AABB(eye, eye.add(look.scale(range))).inflate(1.0);
         List<ServerPlayer> nearby = level.getPlayers(p -> p != player
-                && GameUtils.isPlayerAliveAndSurvival(p)
+                && PlayerParticipation.isActive(p)
                 && isTargetAllowed(player, p)
                 && p.distanceTo(player) <= range
                 && box.intersects(p.getBoundingBox()));
@@ -48,7 +48,7 @@ public final class PortTargetFinders {
         double bestD = Double.MAX_VALUE;
         for (Player other : player.level().players()) {
             if (other == player
-                    || !GameUtils.isPlayerAliveAndSurvival(other)
+                    || !PlayerParticipation.isActive(other)
                     || !isTargetAllowed(player, other)
                     || !player.hasLineOfSight(other)) {
                 continue;

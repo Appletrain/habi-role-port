@@ -14,7 +14,7 @@ import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -109,7 +109,7 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
             if (other == player) {
                 continue;
             }
-            if (GameUtils.isPlayerAliveAndSurvival(other)
+            if (PlayerParticipation.isActive(other)
                     && (self == null || com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(self, other))) {
                 eligible.add(other);
             }
@@ -162,7 +162,7 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
                 continue;
             }
             Player target = player.level().getPlayerByUUID(info.playerId);
-            if (target != null && GameUtils.isPlayerAliveAndSurvival(target)) {
+            if (target != null && PlayerParticipation.isActive(target)) {
                 alive.add(target);
             }
         }
@@ -180,8 +180,8 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
         if (gameWorld == null || !gameWorld.isRunning()) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(player)
-                || !GameUtils.isPlayerAliveAndSurvival(protectedPlayer)) {
+        if (!PlayerParticipation.isActive(player)
+                || !PlayerParticipation.isActive(protectedPlayer)) {
             return false;
         }
 
@@ -316,7 +316,7 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
                 || !gameWorld.isRunning()
                 || DreamerRole.INSTANCE == null
                 || !gameWorld.isRole(player, DreamerRole.INSTANCE)
-                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                || !PlayerParticipation.isActive(player)) {
             auraTickCounter = 0;
             return;
         }
@@ -358,7 +358,7 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
         List<ServerPlayer> affected = new ArrayList<>();
         for (ServerPlayer other : serverDreamer.serverLevel().players()) {
             if (other == serverDreamer
-                    || !GameUtils.isPlayerAliveAndSurvival(other)
+                    || !PlayerParticipation.isActive(other)
                     || PortComponents.isSwallowed(other)) {
                 continue;
             }

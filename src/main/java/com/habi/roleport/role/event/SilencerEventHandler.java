@@ -7,7 +7,7 @@ import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.silencer.SilencedPlayerTracker;
 import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
@@ -41,7 +41,7 @@ public final class SilencerEventHandler {
                                     SREGameWorldComponent game = SREGameWorldComponent.KEY.get(p.level());
                                     if (game == null
                                             || !game.isRunning()
-                                            || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                                            || !PlayerParticipation.isActive(p)) {
                                         return false;
                                     }
                                     var component = PortComponents.SILENCER.get(p);

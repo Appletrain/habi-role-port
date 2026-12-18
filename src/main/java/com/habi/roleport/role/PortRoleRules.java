@@ -19,7 +19,7 @@ import io.wifi.starrailexpress.contract.combat.WeaponCombatEvents;
 import io.wifi.starrailexpress.contract.combat.WeaponUsePredicates;
 import io.wifi.starrailexpress.contract.economy.EconomyEvents;
 import io.wifi.starrailexpress.contract.role.RoleBehaviorEvents;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.util.ShopEntry;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -123,7 +123,7 @@ final class PortRoleRules {
     }
 
     private static boolean suppressed(Player player) {
-        if (!active(player, CorruptCopRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(player)) return false;
+        if (!active(player, CorruptCopRole.INSTANCE) || !PlayerParticipation.isActive(player)) return false;
         var state = PortComponents.CORRUPT_COP.peek(player);
         return state != null && state.isSuppressorActive();
     }

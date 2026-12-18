@@ -1,5 +1,6 @@
 package com.habi.roleport.role.component.taotie;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.modifier.PortModifiers;
 import com.habi.roleport.role.catalog.TaotieRole;
@@ -52,7 +53,7 @@ public final class TaotieHandler {
             }
             int total = 0;
             for (ServerPlayer p : level.players()) {
-                if (GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (PlayerParticipation.isActive(p)) {
                     total++;
                 }
             }
@@ -77,7 +78,7 @@ public final class TaotieHandler {
                 return GameUtils.WinStatus.NOT_MODIFY;
             }
             for (ServerPlayer p : serverLevel.players()) {
-                if (!game.isRole(p, TaotieRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (!game.isRole(p, TaotieRole.INSTANCE) || !PlayerParticipation.isActive(p)) {
                     continue;
                 }
                 TaotiePlayerComponent comp = PortComponents.TAOTIE.get(p);
@@ -103,7 +104,7 @@ public final class TaotieHandler {
                                     SREGameWorldComponent game = SREGameWorldComponent.KEY.get(p.level());
                                     if (game == null
                                             || !game.isRunning()
-                                            || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                                            || !PlayerParticipation.isActive(p)) {
                                         return false;
                                     }
                                     if (p.hasEffect(ModEffects.SAFE_TIME)) {
@@ -239,7 +240,7 @@ public final class TaotieHandler {
         AABB box = player.getBoundingBox().expandTowards(look.scale(range)).inflate(1.0);
         for (ServerPlayer other : player.serverLevel().getEntitiesOfClass(ServerPlayer.class, box)) {
             if (other == player
-                    || !GameUtils.isPlayerAliveAndSurvival(other)
+                    || !PlayerParticipation.isActive(other)
                     || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(player, other)
                     || !io.wifi.starrailexpress.event.AllowPlayerDevoured.EVENT.invoker().allowDevoured(player, other)) {
                 continue;

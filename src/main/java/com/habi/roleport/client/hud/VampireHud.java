@@ -3,7 +3,7 @@ package com.habi.roleport.client.hud;
 import com.habi.roleport.role.catalog.VampireRole;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.vampire.VampirePlayerComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -16,11 +16,11 @@ public final class VampireHud {
     public static void register() {
         RoleHudRenderCallback.EVENT.register(VampireRole.ID, (guiGraphics, deltaTracker) -> {
             Minecraft client = Minecraft.getInstance();
-            if (client.player == null || SREClient.gameComponent == null) {
+            if (client.player == null || RoleClient.game() == null) {
                 return;
             }
             try {
-                if (!SREClient.isPlayerAliveAndInSurvival()) {
+                if (!RoleClient.isPlayerAliveAndInSurvival()) {
                     return;
                 }
             } catch (RuntimeException t) {

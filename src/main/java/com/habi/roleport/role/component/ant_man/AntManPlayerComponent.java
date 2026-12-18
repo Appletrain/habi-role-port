@@ -5,7 +5,7 @@ import com.habi.roleport.role.catalog.AntManRole;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -145,7 +145,7 @@ public class AntManPlayerComponent implements RoleComponent, ServerTickingCompon
                 : "message.habi_role_port.ant_man.affected_by_shrink";
 
         for (Player otherPlayer : player.level().players()) {
-            if (otherPlayer.level() != player.level() || !GameUtils.isPlayerAliveAndSurvival(otherPlayer)) {
+            if (otherPlayer.level() != player.level() || !PlayerParticipation.isActive(otherPlayer)) {
                 continue;
             }
             if (player.distanceTo(otherPlayer) > SKILL_RADIUS) {
@@ -213,7 +213,7 @@ public class AntManPlayerComponent implements RoleComponent, ServerTickingCompon
                 || !gameWorld.isRunning()
                 || AntManRole.INSTANCE == null
                 || !gameWorld.isRole(player, AntManRole.INSTANCE)
-                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                || !PlayerParticipation.isActive(player)) {
             if (skillActive) {
                 skillActive = false;
                 activeTicks = 0;

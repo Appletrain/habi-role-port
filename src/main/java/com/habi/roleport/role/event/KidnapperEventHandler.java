@@ -8,7 +8,7 @@ import com.habi.roleport.role.shop.PortShops;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.server.level.ServerPlayer;
@@ -88,7 +88,7 @@ public final class KidnapperEventHandler {
                 return true;
             }
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(kidnapperPlayer.level());
-            if (game == null || !game.isRunning() || !GameUtils.isPlayerAliveAndSurvival(attacker)) {
+            if (game == null || !game.isRunning() || !PlayerParticipation.isActive(attacker)) {
                 return true;
             }
             if (isKillerSide(attacker) || kidnapperPlayer.getServer() == null) {

@@ -6,7 +6,7 @@ import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.index.TMMItems;
 import io.wifi.starrailexpress.util.PlayerStaminaGetter;
 import net.minecraft.ChatFormatting;
@@ -221,7 +221,7 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
                 || !game.isRunning()
                 || CorruptCopRole.INSTANCE == null
                 || !game.isRole(player, CorruptCopRole.INSTANCE)
-                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                || !PlayerParticipation.isActive(player)) {
             if (corruptCopMomentActive) {
                 endCorruptCopMoment();
             }
@@ -232,7 +232,7 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
             int total = game.getStartingPlayerCount();
             if (total <= 0) {
                 for (ServerPlayer p : level.players()) {
-                    if (GameUtils.isPlayerAliveAndSurvival(p)) {
+                    if (PlayerParticipation.isActive(p)) {
                         total++;
                     }
                 }
@@ -243,7 +243,7 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
         if (player.level() instanceof ServerLevel level) {
             int alive = 0;
             for (ServerPlayer p : level.players()) {
-                if (GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (PlayerParticipation.isActive(p)) {
                     alive++;
                 }
             }

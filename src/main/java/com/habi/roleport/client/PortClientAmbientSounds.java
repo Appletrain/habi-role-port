@@ -5,7 +5,7 @@ import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent;
 import com.habi.roleport.sound.PortSounds;
 import dev.doctor4t.ratatouille.client.util.ambience.AmbienceUtil;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import io.wifi.starrailexpress.client.util.MyBackgroundAmbience;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -32,8 +32,8 @@ public final class PortClientAmbientSounds {
                         PortSounds.CORRUPT_COP_MOMENT_MUSIC,
                         SoundSource.MASTER,
                         player -> {
-                            if (SREClient.gameComponent == null
-                                    || !SREClient.gameComponent.isRunning()) {
+                            if (RoleClient.game() == null
+                                    || !RoleClient.game().isRunning()) {
                                 return false;
                             }
                             var level = Minecraft.getInstance().level;
@@ -56,8 +56,8 @@ public final class PortClientAmbientSounds {
 
     private static boolean shouldPlayMoonDuelMusic(LocalPlayer player) {
         if (player == null
-                || SREClient.gameComponent == null
-                || !SREClient.gameComponent.isRunning()) {
+                || RoleClient.game() == null
+                || !RoleClient.game().isRunning()) {
             return false;
         }
         MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(player.level());

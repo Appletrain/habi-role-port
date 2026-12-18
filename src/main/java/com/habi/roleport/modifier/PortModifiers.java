@@ -1,5 +1,6 @@
 package com.habi.roleport.modifier;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
 
 import com.habi.roleport.HabiRolePort;
@@ -435,7 +436,7 @@ public final class PortModifiers {
                 ServerPlayer k = server.getPlayerList().getPlayer(killerId);
                 if (k == null
                         || !k.level().dimension().equals(roundDim)
-                        || !GameUtils.isPlayerAliveAndSurvival(k)) {
+                        || !PlayerParticipation.isActive(k)) {
                     return;
                 }
                 SREGameWorldComponent currentGame = SREGameWorldComponent.KEY.get(k.level());

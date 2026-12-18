@@ -1,5 +1,6 @@
 package com.habi.roleport.role.component.moon_duel;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
 import com.habitrain.core.api.role.v2.RoleKey;
 import com.habitrain.core.api.role.v2.state.RoleStateApi;
@@ -190,7 +191,7 @@ public final class MoonDuelWorldComponent {
         if (!initialized) {
             int activeCount = 0;
             for (ServerPlayer p : serverLevel.players()) {
-                if (GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (PlayerParticipation.isActive(p)) {
                     activeCount++;
                 }
             }
@@ -200,7 +201,7 @@ public final class MoonDuelWorldComponent {
         ServerPlayer vampire = null;
         ServerPlayer werewolf = null;
         for (ServerPlayer p : serverLevel.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
             alive++;
@@ -228,7 +229,7 @@ public final class MoonDuelWorldComponent {
         werewolf.addEffect(new MobEffectInstance(MobEffects.GLOWING, DUEL_DURATION, 0, false, false, true));
 
         for (ServerPlayer p : level.players()) {
-            if (GameUtils.isPlayerAliveAndSurvival(p) && game.isRole(p, BloodServantRole.INSTANCE)) {
+            if (PlayerParticipation.isActive(p) && game.isRole(p, BloodServantRole.INSTANCE)) {
                 GameUtils.forceKillPlayer(p, true, null, HabiRolePort.id("moon_duel_sacrifice"));
             }
         }
@@ -306,10 +307,10 @@ public final class MoonDuelWorldComponent {
             }
             case TIMEOUT -> {
                 // 超时强杀穿透护盾，避免双方持盾反复重触发月圆对决。
-                if (vampire != null && GameUtils.isPlayerAliveAndSurvival(vampire)) {
+                if (vampire != null && PlayerParticipation.isActive(vampire)) {
                     GameUtils.forceKillPlayer(vampire, true, null, HabiRolePort.id("moon_duel_timeout"));
                 }
-                if (werewolf != null && GameUtils.isPlayerAliveAndSurvival(werewolf)) {
+                if (werewolf != null && PlayerParticipation.isActive(werewolf)) {
                     GameUtils.forceKillPlayer(werewolf, true, null, HabiRolePort.id("moon_duel_timeout"));
                 }
                 for (ServerPlayer p : level.players()) {
@@ -353,11 +354,11 @@ public final class MoonDuelWorldComponent {
         ServerPlayer vampire = vampireUUID == null ? null : level.getServer().getPlayerList().getPlayer(vampireUUID);
         ServerPlayer werewolf = werewolfUUID == null ? null : level.getServer().getPlayerList().getPlayer(werewolfUUID);
         boolean vampireEligible = vampire != null
-                && GameUtils.isPlayerAliveAndSurvival(vampire)
+                && PlayerParticipation.isActive(vampire)
                 && VampireRole.INSTANCE != null
                 && game.isRole(vampire, VampireRole.INSTANCE);
         boolean werewolfEligible = werewolf != null
-                && GameUtils.isPlayerAliveAndSurvival(werewolf)
+                && PlayerParticipation.isActive(werewolf)
                 && WerewolfRole.INSTANCE != null
                 && game.isRole(werewolf, WerewolfRole.INSTANCE);
         if (!vampireEligible && !werewolfEligible) {
@@ -409,7 +410,7 @@ public final class MoonDuelWorldComponent {
         boolean foundSilencerPsycho = false;
         boolean foundOtherPsycho = false;
         for (ServerPlayer p : level.players()) {
-            if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+            if (!PlayerParticipation.isActive(p)) {
                 continue;
             }
             if (!nextCorruptCop

@@ -1,5 +1,6 @@
 package com.habi.roleport.role.component.vampire;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.BloodServantRole;
 import com.habi.roleport.role.catalog.VampireRole;
@@ -141,7 +142,7 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
             return;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
-        if (game == null || !game.isRunning() || !GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (game == null || !game.isRunning() || !PlayerParticipation.isActive(player)) {
             if (immobilizeDuration > 0 || isInvulnerable || targetPlayerUUID != null) {
                 immobilizeDuration = 0;
                 isInvulnerable = false;
@@ -189,7 +190,7 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
                 || !game.isRunning()
                 || VampireRole.INSTANCE == null
                 || !game.isRole(serverPlayer, VampireRole.INSTANCE)
-                || !GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+                || !PlayerParticipation.isActive(serverPlayer)) {
             return false;
         }
         if (serverPlayer.hasEffect(ModEffects.SAFE_TIME)) {
@@ -215,7 +216,7 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
         }
         if (targetPlayer == null
                 || targetPlayer.level() != serverPlayer.level()
-                || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)
+                || !PlayerParticipation.isActive(targetPlayer)
                 || PortComponents.isSwallowed(targetPlayer)
                 || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(serverPlayer, targetPlayer)) {
             serverPlayer.displayClientMessage(
@@ -263,7 +264,7 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
                     1.0F,
                     0.7F);
             GameUtils.forceKillPlayer(serverPlayer, true, targetPlayer, HabiRolePort.id("werewolf_counter"));
-            if (GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+            if (PlayerParticipation.isActive(serverPlayer)) {
                 skillCooldown = SKILL_COOLDOWN;
                 sync();
             }
@@ -318,7 +319,7 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
                 || game == null
                 || !game.isRunning()
                 || targetPlayer.level() != vampirePlayer.level()
-                || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)
+                || !PlayerParticipation.isActive(targetPlayer)
                 || PortComponents.isSwallowed(targetPlayer)) {
             vampirePlayer.displayClientMessage(
                     Component.translatable("message.habi_role_port.vampire.transformation_failed")

@@ -1,5 +1,6 @@
 package com.habi.roleport.net;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.net.payload.InstantKillerSelectC2SPacket;
 import com.habi.roleport.net.payload.SilencerSelectC2SPacket;
@@ -57,14 +58,14 @@ public final class PortPackets {
         if (game == null || !GameUtils.isGameRunning(silencer) || SilencerRole.INSTANCE == null) {
             return false;
         }
-        if (!game.isRole(silencer, SilencerRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(silencer)) {
+        if (!game.isRole(silencer, SilencerRole.INSTANCE) || !PlayerParticipation.isActive(silencer)) {
             return false;
         }
         SilencerPlayerComponent comp = PortComponents.SILENCER.get(silencer);
         ServerPlayer target = level.getServer().getPlayerList().getPlayer(targetUuid);
         if (target == null
                 || target.level() != silencer.level()
-                || !GameUtils.isPlayerAliveAndSurvival(target)
+                || !PlayerParticipation.isActive(target)
                 || PortComponents.isSwallowed(target)) {
             if (comp.hasMarkedTarget() && targetUuid.equals(comp.getMarkedTargetUuid())) {
                 comp.clearMarkAndCooldown();
@@ -146,7 +147,7 @@ public final class PortPackets {
         if (game == null || !GameUtils.isGameRunning(killer) || InstantKillerRole.INSTANCE == null) {
             return;
         }
-        if (!game.isRole(killer, InstantKillerRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(killer)) {
+        if (!game.isRole(killer, InstantKillerRole.INSTANCE) || !PlayerParticipation.isActive(killer)) {
             return;
         }
         if (SkillTargetGuardApi.isServerTargetBlocked(killer, targetUuid)) {

@@ -7,7 +7,7 @@ import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -140,7 +140,7 @@ public class WerewolfPlayerComponent implements RoleComponent, ServerTickingComp
             return;
         }
         SREGameWorldComponent game = SREGameWorldComponent.KEY.get(player.level());
-        if (game == null || !game.isRole(player, WerewolfRole.INSTANCE) || !GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (game == null || !game.isRole(player, WerewolfRole.INSTANCE) || !PlayerParticipation.isActive(player)) {
             return;
         }
         lastDetectTick++;
@@ -148,7 +148,7 @@ public class WerewolfPlayerComponent implements RoleComponent, ServerTickingComp
             lastDetectTick = 0;
             boolean found = false;
             for (Player other : player.level().players()) {
-                if (other == player || !GameUtils.isPlayerAliveAndSurvival(other)) {
+                if (other == player || !PlayerParticipation.isActive(other)) {
                     continue;
                 }
                 if (game.isRole(other, VampireRole.INSTANCE)
@@ -176,7 +176,7 @@ public class WerewolfPlayerComponent implements RoleComponent, ServerTickingComp
             if (markRemainingTicks <= 0
                     || target == null
                     || target.level() != player.level()
-                    || !GameUtils.isPlayerAliveAndSurvival(target)) {
+                    || !PlayerParticipation.isActive(target)) {
                 markedTarget = null;
                 markRemainingTicks = 0;
                 sync();

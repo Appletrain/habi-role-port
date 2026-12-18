@@ -10,7 +10,7 @@ import io.wifi.starrailexpress.api.RoleSkill;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -55,7 +55,7 @@ public final class AntManRole {
                                     SREGameWorldComponent game = SREGameWorldComponent.KEY.get(p.level());
                                     if (game == null
                                             || !game.isRunning()
-                                            || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                                            || !PlayerParticipation.isActive(p)) {
                                         return false;
                                     }
                                     if (p.hasEffect(ModEffects.SAFE_TIME)) {
@@ -76,7 +76,7 @@ public final class AntManRole {
                                 "skill.habi_role_port.ant_man.toggle",
                                 ctx -> {
                                     ServerPlayer p = ctx.player();
-                                    if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+                                    if (!PlayerParticipation.isActive(p)) {
                                         return false;
                                     }
                                     PortComponents.ANT_MAN.get(p).toggleSkill();

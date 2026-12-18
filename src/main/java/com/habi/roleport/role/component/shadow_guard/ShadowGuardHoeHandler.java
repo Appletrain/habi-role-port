@@ -2,7 +2,7 @@ package com.habi.roleport.role.component.shadow_guard;
 
 import com.habi.roleport.role.catalog.ShadowGuardRole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerPlayer;
@@ -54,8 +54,8 @@ public final class ShadowGuardHoeHandler {
             return InteractionResult.FAIL;
         }
         if (!(entity instanceof ServerPlayer victim)
-                || !GameUtils.isPlayerAliveAndSurvival(sp)
-                || !GameUtils.isPlayerAliveAndSurvival(victim)) {
+                || !PlayerParticipation.isActive(sp)
+                || !PlayerParticipation.isActive(victim)) {
             return InteractionResult.PASS;
         }
         if (sp.getCooldowns().isOnCooldown(Items.WOODEN_HOE)) {

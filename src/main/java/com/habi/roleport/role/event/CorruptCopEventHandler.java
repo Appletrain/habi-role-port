@@ -6,7 +6,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AllowShootRevolverDrop;
 import io.wifi.starrailexpress.event.OnPlayerDeath;
 import io.wifi.starrailexpress.event.OnPlayerDeathWithKiller;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 
 /** 黑警事件处理：不掉枪、阵亡退出黑警时刻、击杀音效（已禁止购买、摘取、拾取或使用手铐）。 */
@@ -50,7 +50,7 @@ public final class CorruptCopEventHandler {
             if (game != null
                     && game.isRunning()
                     && game.isRole(killer, CorruptCopRole.INSTANCE)
-                    && GameUtils.isPlayerAliveAndSurvival(killer)) {
+                    && PlayerParticipation.isActive(killer)) {
                 PortComponents.CORRUPT_COP.get(killer).onKill();
             }
         });

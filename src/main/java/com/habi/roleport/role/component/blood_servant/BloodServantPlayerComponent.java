@@ -1,5 +1,6 @@
 package com.habi.roleport.role.component.blood_servant;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.BloodServantRole;
 import com.habi.roleport.role.component.PortComponents;
@@ -85,7 +86,7 @@ public class BloodServantPlayerComponent implements RoleComponent, ServerTicking
             if (p == master
                     || p.level() != master.level()
                     || !game.isRole(p, BloodServantRole.INSTANCE)
-                    || !GameUtils.isPlayerAliveAndSurvival(p)) {
+                    || !PlayerParticipation.isActive(p)) {
                 continue;
             }
             BloodServantPlayerComponent comp = PortComponents.BLOOD_SERVANT.get(p);
@@ -101,7 +102,7 @@ public class BloodServantPlayerComponent implements RoleComponent, ServerTicking
         comp.sacrificeUsed = true;
         comp.sync();
         GameUtils.forceKillPlayer(chosen, true, null, HabiRolePort.id("blood_servant_sacrifice"));
-        if (GameUtils.isPlayerAliveAndSurvival(chosen)) {
+        if (PlayerParticipation.isActive(chosen)) {
             return false;
         }
         if (master instanceof ServerPlayer sp) {

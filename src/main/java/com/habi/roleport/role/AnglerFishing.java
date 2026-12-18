@@ -3,7 +3,7 @@ package com.habi.roleport.role;
 import com.habi.roleport.role.catalog.AnglerRole;
 import com.habi.roleport.util.PortKnives;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.index.TMMItems;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -37,7 +37,7 @@ public final class AnglerFishing {
                 || !game.isRunning()
                 || AnglerRole.INSTANCE == null
                 || !game.isRole(player, AnglerRole.INSTANCE)
-                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                || !PlayerParticipation.isActive(player)) {
             hook.discard();
             return 0;
         }

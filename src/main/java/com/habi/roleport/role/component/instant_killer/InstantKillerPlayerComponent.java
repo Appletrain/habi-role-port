@@ -1,5 +1,6 @@
 package com.habi.roleport.role.component.instant_killer;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.contract.economy.EconomyEvents;
 import com.habi.roleport.role.catalog.InstantKillerRole;
 import com.habi.roleport.role.component.PortComponents;
@@ -107,10 +108,10 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
 
     public @org.jetbrains.annotations.Nullable Player viewTarget() {
         if (lockedTarget == null || player.level().getGameTime() >= lockUntil
-                || !GameUtils.isGameRunning(player) || !player.isAlive() || !GameUtils.isPlayerAliveAndSurvival(player)
+                || !GameUtils.isGameRunning(player) || !player.isAlive() || !PlayerParticipation.isActive(player)
                 || !SREGameWorldComponent.KEY.get(player.level()).isRole(player, InstantKillerRole.INSTANCE)) return null;
         Player target = player.level().getPlayerByUUID(lockedTarget);
-        return target != null && target.isAlive() && !target.isRemoved() && GameUtils.isPlayerAliveAndSurvival(target)
+        return target != null && target.isAlive() && !target.isRemoved() && PlayerParticipation.isActive(target)
                 ? target : null;
     }
 
@@ -123,7 +124,7 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
                 || !GameUtils.isGameRunning(serverPlayer)
                 || InstantKillerRole.INSTANCE == null
                 || !game.isRole(serverPlayer, InstantKillerRole.INSTANCE)
-                || !GameUtils.isPlayerAliveAndSurvival(serverPlayer)) {
+                || !PlayerParticipation.isActive(serverPlayer)) {
             return false;
         }
         if (serverPlayer.hasEffect(ModEffects.SAFE_TIME)) {
@@ -154,7 +155,7 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         ServerPlayer target = serverPlayer.server.getPlayerList().getPlayer(targetUuid);
         if (target == null
                 || target.level() != serverPlayer.level()
-                || !GameUtils.isPlayerAliveAndSurvival(target)
+                || !PlayerParticipation.isActive(target)
                 || PortComponents.isSwallowed(target)
                 || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(serverPlayer, target)) {
             serverPlayer.displayClientMessage(

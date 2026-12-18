@@ -5,7 +5,7 @@ import com.habi.roleport.role.catalog.ShadowGuardRole;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -68,7 +68,7 @@ public class ShadowGuardPlayerComponent implements RoleComponent, ServerTickingC
                 || !world.isRunning()
                 || ShadowGuardRole.INSTANCE == null
                 || !world.isRole(player, ShadowGuardRole.INSTANCE)
-                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                || !PlayerParticipation.isActive(player)) {
             if (inBlackout) {
                 onBlackoutEnd();
             }

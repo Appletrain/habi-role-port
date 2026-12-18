@@ -1,12 +1,13 @@
 package com.habi.roleport.role.component.taotie;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.modifier.PortModifiers;
 import com.habi.roleport.role.catalog.TaotieRole;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameConstants;
+import io.wifi.starrailexpress.contract.match.RoundTime;
 import io.wifi.starrailexpress.game.GameUtils;
 import io.wifi.starrailexpress.index.TMMItems;
 import net.minecraft.ChatFormatting;
@@ -37,8 +38,8 @@ import java.util.UUID;
 /** 饕餮：吞噬、释放、时刻、胜利检测。 */
 public class TaotiePlayerComponent implements RoleComponent, ServerTickingComponent {
     public static final int SWALLOW_DISTANCE_SQUARED = 9;
-    public static final int SWALLOW_COOLDOWN_TICKS = GameConstants.getInTicks(0, 45);
-    public static final int TAOTIE_MOMENT_DURATION = GameConstants.getInTicks(2, 0);
+    public static final int SWALLOW_COOLDOWN_TICKS = RoundTime.ticks(0, 45);
+    public static final int TAOTIE_MOMENT_DURATION = RoundTime.ticks(2, 0);
 
     private final Player player;
     private final List<UUID> swallowedPlayers = new ArrayList<>();
@@ -122,7 +123,7 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
             return false;
         }
         SwallowedPlayerComponent targetSwallowed = PortComponents.SWALLOWED.get(target);
-        if (targetSwallowed.isSwallowed() || !GameUtils.isPlayerAliveAndSurvival(target)) {
+        if (targetSwallowed.isSwallowed() || !PlayerParticipation.isActive(target)) {
             return false;
         }
         if (!com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(taotie, target)
@@ -177,7 +178,7 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
             if (p.getUUID().equals(player.getUUID())) {
                 continue;
             }
-            if (GameUtils.isPlayerAliveAndSurvival(p) && !swallowedPlayers.contains(p.getUUID())) {
+            if (PlayerParticipation.isActive(p) && !swallowedPlayers.contains(p.getUUID())) {
                 return false;
             }
         }
@@ -250,7 +251,7 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         if (swallowCooldown > 0) {
             swallowCooldown--;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(player)) {
+        if (!PlayerParticipation.isActive(player)) {
             return;
         }
         if (taotieMomentActive) {
@@ -285,7 +286,7 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         if (player.tickCount % 100 == 0 && player.level() instanceof ServerLevel world) {
             int alive = 0;
             for (ServerPlayer p : world.players()) {
-                if (GameUtils.isPlayerAliveAndSurvival(p) && io.wifi.starrailexpress.contract.match.PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
+                if (PlayerParticipation.isActive(p) && io.wifi.starrailexpress.contract.match.PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
                     alive++;
                 }
             }

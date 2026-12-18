@@ -12,7 +12,7 @@ import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.OnGameEnd;
 import io.wifi.starrailexpress.event.OnGameInitialized;
 import io.wifi.starrailexpress.event.OnGameTrueStarted;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.server.MinecraftServer;
@@ -41,7 +41,7 @@ public final class PortRoundLifecycleEvents {
                 SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
                 int total = 0;
                 for (ServerPlayer p : level.players()) {
-                    if (GameUtils.isPlayerAliveAndSurvival(p)) {
+                    if (PlayerParticipation.isActive(p)) {
                         total++;
                         if (WerewolfRole.INSTANCE != null
                                 && game != null

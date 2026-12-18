@@ -4,8 +4,8 @@ import com.habi.roleport.role.catalog.SilencerRole;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.game.GameConstants;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.RoundTime;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
@@ -17,8 +17,8 @@ import java.util.UUID;
 
 /** 静语者：标记目标（30s 窗口 / 30s 冷却），二段静语目标 60 秒。 */
 public class SilencerPlayerComponent implements RoleComponent, ServerTickingComponent {
-    public static final int MARK_DURATION_TICKS = GameConstants.getInTicks(0, 30);
-    public static final int MARK_COOLDOWN_TICKS = GameConstants.getInTicks(0, 30);
+    public static final int MARK_DURATION_TICKS = RoundTime.ticks(0, 30);
+    public static final int MARK_COOLDOWN_TICKS = RoundTime.ticks(0, 30);
 
     private final Player player;
     private UUID markedTargetUuid;
@@ -103,13 +103,13 @@ public class SilencerPlayerComponent implements RoleComponent, ServerTickingComp
                     && game.isRunning()
                     && SilencerRole.INSTANCE != null
                     && game.isRole(sp, SilencerRole.INSTANCE)
-                    && GameUtils.isPlayerAliveAndSurvival(sp);
+                    && PlayerParticipation.isActive(sp);
             ServerPlayer target = sp.getServer() != null
                     ? sp.getServer().getPlayerList().getPlayer(markedTargetUuid)
                     : null;
             boolean targetValid = target != null
                     && target.level() == sp.level()
-                    && GameUtils.isPlayerAliveAndSurvival(target)
+                    && PlayerParticipation.isActive(target)
                     && !PortComponents.isSwallowed(target);
             if (!casterValid || !targetValid) {
                 markedTargetUuid = null;

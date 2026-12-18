@@ -9,7 +9,7 @@ import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -112,7 +112,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
                 || !game.isRole(attacker, KidnapperRole.INSTANCE)) {
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(attacker)) {
+        if (!PlayerParticipation.isActive(attacker)) {
             return false;
         }
         if (attacker.hasEffect(ModEffects.SAFE_TIME)) {
@@ -138,7 +138,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
                     true);
             return false;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(target)
+        if (!PlayerParticipation.isActive(target)
                 || PortComponents.isSwallowed(target)
                 || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(attacker, target)
                 || !io.wifi.starrailexpress.event.AllowPlayerControlled.EVENT.invoker().allowControlled(attacker, target)) {
@@ -336,7 +336,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
     }
 
     private boolean isHostageAlive() {
-        return player instanceof ServerPlayer sp && GameUtils.isPlayerAliveAndSurvival(sp);
+        return player instanceof ServerPlayer sp && PlayerParticipation.isActive(sp);
     }
 
     /** 解析当前控制者；对局未运行、角色变更、死亡、旁观或跨维度都返回 null。 */
@@ -352,7 +352,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
             return null;
         }
         if (kidnapper.level() != player.level()
-                || !GameUtils.isPlayerAliveAndSurvival(kidnapper)
+                || !PlayerParticipation.isActive(kidnapper)
                 || !game.isRole(kidnapper, KidnapperRole.INSTANCE)) {
             return null;
         }
@@ -401,7 +401,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
                 || !game.isRole(kidnapper, KidnapperRole.INSTANCE)) {
             return null;
         }
-        if (!GameUtils.isPlayerAliveAndSurvival(kidnapper)) {
+        if (!PlayerParticipation.isActive(kidnapper)) {
             return null;
         }
         return kidnapper;

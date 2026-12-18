@@ -3,7 +3,7 @@ package com.habi.roleport.client;
 import com.habi.roleport.role.catalog.SilencerRole;
 import com.habi.roleport.role.component.silencer.SilencedPlayerTracker;
 import io.wifi.starrailexpress.cca.SREPlayerPsychoComponent;
-import io.wifi.starrailexpress.client.SREClient;
+import io.wifi.starrailexpress.api.role.RoleClient;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -46,8 +46,8 @@ public final class PortClientSilence {
     private static boolean isOnlySilencerPsychoActive() {
         Minecraft client = Minecraft.getInstance();
         if (client.level == null
-                || SREClient.gameComponent == null
-                || !SREClient.gameComponent.isRunning()) {
+                || RoleClient.game() == null
+                || !RoleClient.game().isRunning()) {
             return false;
         }
         var state = com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent.get(client.level);

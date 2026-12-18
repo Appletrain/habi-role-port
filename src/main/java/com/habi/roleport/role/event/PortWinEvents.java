@@ -1,5 +1,6 @@
 package com.habi.roleport.role.event;
 
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import io.wifi.starrailexpress.contract.match.PlayerRuleEvents;
 import com.habi.roleport.modifier.PortModifiers;
 import com.habi.roleport.role.catalog.BloodServantRole;
@@ -105,7 +106,7 @@ public final class PortWinEvents {
             int servants = 0;
             int others = 0;
             for (ServerPlayer p : serverLevel.players()) {
-                if (!GameUtils.isPlayerAliveAndSurvival(p) || !PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
+                if (!PlayerParticipation.isActive(p) || !PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
                     continue;
                 }
                 if (VampireRole.INSTANCE != null && game.isRole(p, VampireRole.INSTANCE)) {
@@ -144,7 +145,7 @@ public final class PortWinEvents {
             ServerPlayer cop = null;
             int alive = 0;
             for (ServerPlayer p : serverLevel.players()) {
-                if (!GameUtils.isPlayerAliveAndSurvival(p) || !PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
+                if (!PlayerParticipation.isActive(p) || !PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
                     continue;
                 }
                 alive++;

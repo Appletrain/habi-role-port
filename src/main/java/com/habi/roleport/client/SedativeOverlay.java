@@ -3,8 +3,8 @@ package com.habi.roleport.client;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.kidnapper.KidnapperPlayerComponent;
 import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
-import io.wifi.starrailexpress.client.SREClient;
-import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.api.role.RoleClient;
+import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -18,9 +18,9 @@ public final class SedativeOverlay {
         var minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null
-                || SREClient.gameComponent == null
-                || !SREClient.gameComponent.isRunning()
-                || !GameUtils.isPlayerAliveAndSurvival(player)) {
+                || RoleClient.game() == null
+                || !RoleClient.game().isRunning()
+                || !PlayerParticipation.isActive(player)) {
             return;
         }
         KidnapperPlayerComponent component = PortComponents.KIDNAPPER.peek(player);
