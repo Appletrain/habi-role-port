@@ -7,7 +7,6 @@ import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,19 +17,25 @@ import static org.junit.jupiter.api.Assertions.*;
 class ConcussionFakeBodyContractTest {
 
     @Test
-    void concussionMixinPreservesServerTickAndAvoidsFragileRedirects() throws IOException {
-        String src = Files.readString(
-                Path.of("src/main/java/com/habi/roleport/mixin/ConcussionFakeBodySyncMixin.java"),
-                StandardCharsets.UTF_8);
-        String code = src.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("//.*", "");
-        assertTrue(code.contains("method = \"shouldSyncWith\""),
-                "ConcussionFakeBodySyncMixin must sync fake body state to all viewers");
-        assertTrue(code.contains("method = \"serverTick\""),
-                "ConcussionFakeBodySyncMixin must guard InsaneKillerPlayerComponent#serverTick against clearing non-insane concussion fake bodies");
-        assertFalse(code.contains("@Redirect"),
-                "ConcussionFakeBodySyncMixin must not use @Redirect");
-        assertFalse(code.contains("ordinal ="),
-                "ConcussionFakeBodySyncMixin must not use brittle ordinal=");
+    void concussionRulesGuardBothServerTickAndSync() throws IOException {
+        String rules = Files.readString(Path.of("src/main/java/com/habi/roleport/role/PortRoleRules.java"));
+        assertTrue(rules.contains("KEEP_FAKE_BODY.register(PortModifiers::isConcussionDown)"));
+        var guarded = new java.util.HashSet<String>();
+        try (var in = getClass().getClassLoader().getResourceAsStream(
+                "org/agmas/noellesroles/game/roles/killer/insane_killer/InsaneKillerPlayerComponent.class")) {
+            assertNotNull(in);
+            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override public MethodVisitor visitMethod(int access, String name, String descriptor,
+                                                           String signature, String[] exceptions) {
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override public void visitFieldInsn(int opcode, String owner, String field, String desc) {
+                            if (opcode == Opcodes.GETSTATIC && field.equals("KEEP_FAKE_BODY")) guarded.add(name);
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }
+        assertEquals(java.util.Set.of("shouldSyncWith", "serverTick"), guarded);
     }
 
     @Test

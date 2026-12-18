@@ -30,10 +30,7 @@ public final class PortRoundLifecycleEvents {
             PortModifiers.clearRoundState(level);
             SilencedPlayerTracker.clearRound(level.getServer());
             clearAllPlayerComponents(level);
-            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(level);
-            if (duel != null) {
-                duel.initializeForGame(0);
-            }
+            MoonDuelWorldComponent.end(level);
         });
 
         // 安全时间结束后：刷新词条/静语清理并初始化月圆阈值。
@@ -42,7 +39,6 @@ public final class PortRoundLifecycleEvents {
             SilencedPlayerTracker.clearRound(level.getServer());
             try {
                 SREGameWorldComponent game = SREGameWorldComponent.KEY.get(level);
-                MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(level);
                 int total = 0;
                 for (ServerPlayer p : level.players()) {
                     if (GameUtils.isPlayerAliveAndSurvival(p)) {
@@ -55,9 +51,7 @@ public final class PortRoundLifecycleEvents {
                         }
                     }
                 }
-                if (duel != null) {
-                    duel.initializeForGame(total);
-                }
+                MoonDuelWorldComponent.start(level, total);
             } catch (RuntimeException e) {
                 HabiRolePort.LOGGER.warn("[habi_role_port] OnGameTrueStarted init failed", e);
             }
@@ -68,17 +62,18 @@ public final class PortRoundLifecycleEvents {
             PortModifiers.clearRoundState(level);
             SilencedPlayerTracker.clearRound(level.getServer());
             clearAllPlayerComponents(level);
-            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(level);
-            if (duel != null) {
-                duel.initializeForGame(0);
-            }
+            MoonDuelWorldComponent.end(level);
         });
 
+        ServerTickEvents.END_WORLD_TICK.register(level -> {
+            var state = MoonDuelWorldComponent.get(level);
+            if (state != null) state.serverTick();
+        });
         ServerTickEvents.END_SERVER_TICK.register(HabiRolePortVoicePlugin::refreshSnapshot);
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.player;
-            PortComponents.ANT_MAN.get(player).clear();
-            PortComponents.TAOTIE.get(player).clear();
+            if (PortComponents.ANT_MAN.peek(player) != null) PortComponents.ANT_MAN.remove(player);
+            if (PortComponents.TAOTIE.peek(player) != null) PortComponents.TAOTIE.remove(player);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             HabiRolePortVoicePlugin.clearSnapshot();
@@ -94,19 +89,7 @@ public final class PortRoundLifecycleEvents {
         Iterable<? extends Player> targets =
                 server != null ? server.getPlayerList().getPlayers() : level.players();
         for (Player player : targets) {
-            PortComponents.clearAndSyncIfChanged(PortComponents.SHADOW_GUARD, player, () -> PortComponents.SHADOW_GUARD.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.VAMPIRE, player, () -> PortComponents.VAMPIRE.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.WEREWOLF, player, () -> PortComponents.WEREWOLF.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.SILENCER, player, () -> PortComponents.SILENCER.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.KIDNAPPER, player, () -> PortComponents.KIDNAPPER.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.INSTANT_KILLER, player, () -> PortComponents.INSTANT_KILLER.get(player).clear());
-            PortComponents.CORRUPT_COP.get(player).endCorruptCopMoment();
-            PortComponents.clearAndSyncIfChanged(PortComponents.CORRUPT_COP, player, () -> PortComponents.CORRUPT_COP.get(player).init());
-            PortComponents.clearAndSyncIfChanged(PortComponents.ANT_MAN, player, () -> PortComponents.ANT_MAN.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.DREAMER, player, () -> PortComponents.DREAMER.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.TAOTIE, player, () -> PortComponents.TAOTIE.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.SWALLOWED, player, () -> PortComponents.SWALLOWED.get(player).clear());
-            PortComponents.clearAndSyncIfChanged(PortComponents.BLOOD_SERVANT, player, () -> PortComponents.BLOOD_SERVANT.get(player).clear());
+            PortComponents.clear(player);
         }
     }
 }

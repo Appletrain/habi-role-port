@@ -40,7 +40,7 @@ public final class PortClientAmbientSounds {
                             if (level == null) {
                                 return false;
                             }
-                            MoonDuelWorldComponent state = MoonDuelWorldComponent.KEY.get(level);
+                            MoonDuelWorldComponent state = MoonDuelWorldComponent.get(level);
                             return state != null && state.isCorruptCopMomentActive();
                         },
                         0.1667F,
@@ -60,7 +60,7 @@ public final class PortClientAmbientSounds {
                 || !SREClient.gameComponent.isRunning()) {
             return false;
         }
-        MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(player.level());
+        MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(player.level());
         return duel != null && duel.isMoonDuelActive();
     }
 }

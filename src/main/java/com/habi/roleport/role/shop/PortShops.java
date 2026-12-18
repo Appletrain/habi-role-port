@@ -1,5 +1,6 @@
 package com.habi.roleport.role.shop;
 
+import com.habitrain.core.api.item.BoundItemApi;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.corrupt_cop.CorruptCopPlayerComponent;
@@ -197,6 +198,7 @@ public final class PortShops {
                                 .withStyle(ChatFormatting.GRAY),
                         Component.translatable("item.habi_role_port.clear_minded_potion.lore.drop")
                                 .withStyle(ChatFormatting.GRAY))));
+        BoundItemApi.markPermanentBound(potion);
         return new ShopEntry(potion, 200, ShopEntry.Type.TOOL);
     }
 

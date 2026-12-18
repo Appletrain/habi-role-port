@@ -13,119 +13,67 @@ import com.habi.roleport.role.component.taotie.SwallowedPlayerComponent;
 import com.habi.roleport.role.component.taotie.TaotiePlayerComponent;
 import com.habi.roleport.role.component.vampire.VampirePlayerComponent;
 import com.habi.roleport.role.component.werewolf.WerewolfPlayerComponent;
-import java.util.UUID;
-import net.minecraft.nbt.CompoundTag;
+import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
+import com.habitrain.core.api.role.v2.RoleKey;
+import com.habitrain.core.api.role.v2.state.RoleStateSpec;
 import io.wifi.starrailexpress.api.RoleComponent;
+import io.wifi.starrailexpress.api.SparseRoleSlotKey;
+import java.util.List;
 import net.minecraft.world.entity.player.Player;
-import org.ladysnake.cca.api.v3.component.sync.AutoSyncedComponent;
-import org.ladysnake.cca.api.v3.component.ComponentKey;
-import org.ladysnake.cca.api.v3.component.ComponentRegistry;
-import org.ladysnake.cca.api.v3.entity.EntityComponentFactoryRegistry;
-import org.ladysnake.cca.api.v3.entity.EntityComponentInitializer;
-import org.ladysnake.cca.api.v3.entity.RespawnCopyStrategy;
 
-/** CCA keys for fully custom ported roles. */
-public final class PortComponents implements EntityComponentInitializer {
-    public static final ComponentKey<ShadowGuardPlayerComponent> SHADOW_GUARD =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("shadow_guard"), ShadowGuardPlayerComponent.class);
-    public static final ComponentKey<VampirePlayerComponent> VAMPIRE =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("vampire"), VampirePlayerComponent.class);
-    public static final ComponentKey<WerewolfPlayerComponent> WEREWOLF =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("werewolf"), WerewolfPlayerComponent.class);
-    public static final ComponentKey<SilencerPlayerComponent> SILENCER =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("port_silencer"), SilencerPlayerComponent.class);
-    public static final ComponentKey<KidnapperPlayerComponent> KIDNAPPER =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("kidnapper"), KidnapperPlayerComponent.class);
-    public static final ComponentKey<InstantKillerPlayerComponent> INSTANT_KILLER =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("instant_killer"), InstantKillerPlayerComponent.class);
-    public static final ComponentKey<CorruptCopPlayerComponent> CORRUPT_COP =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("corrupt_cop"), CorruptCopPlayerComponent.class);
-    public static final ComponentKey<AntManPlayerComponent> ANT_MAN =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("ant_man"), AntManPlayerComponent.class);
-    public static final ComponentKey<DreamerPlayerComponent> DREAMER =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("dreamer"), DreamerPlayerComponent.class);
-    public static final ComponentKey<TaotiePlayerComponent> TAOTIE =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("taotie"), TaotiePlayerComponent.class);
-    public static final ComponentKey<SwallowedPlayerComponent> SWALLOWED =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("swallowed"), SwallowedPlayerComponent.class);
-    public static final ComponentKey<BloodServantPlayerComponent> BLOOD_SERVANT =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("blood_servant"), BloodServantPlayerComponent.class);
+/** The Core schemas and SRE sparse slots share one ID and value type. Only SRE owns ticks and sync. */
+public final class PortComponents {
+    private PortComponents() {}
 
-    private record DeferredTarget(ComponentKey<?> key, UUID playerId) {}
+    public static final SparseRoleSlotKey<ShadowGuardPlayerComponent> SHADOW_GUARD =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("shadow_guard"), ShadowGuardPlayerComponent.class, ShadowGuardPlayerComponent::new);
+    public static final SparseRoleSlotKey<VampirePlayerComponent> VAMPIRE =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("vampire"), VampirePlayerComponent.class, VampirePlayerComponent::new);
+    public static final SparseRoleSlotKey<WerewolfPlayerComponent> WEREWOLF =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("werewolf"), WerewolfPlayerComponent.class, WerewolfPlayerComponent::new);
+    public static final SparseRoleSlotKey<SilencerPlayerComponent> SILENCER =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("port_silencer"), SilencerPlayerComponent.class, SilencerPlayerComponent::new);
+    public static final SparseRoleSlotKey<KidnapperPlayerComponent> KIDNAPPER =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("kidnapper"), KidnapperPlayerComponent.class, KidnapperPlayerComponent::new);
+    public static final SparseRoleSlotKey<InstantKillerPlayerComponent> INSTANT_KILLER =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("instant_killer"), InstantKillerPlayerComponent.class, InstantKillerPlayerComponent::new);
+    public static final SparseRoleSlotKey<CorruptCopPlayerComponent> CORRUPT_COP =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("corrupt_cop"), CorruptCopPlayerComponent.class, CorruptCopPlayerComponent::new);
+    public static final SparseRoleSlotKey<AntManPlayerComponent> ANT_MAN =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("ant_man"), AntManPlayerComponent.class, AntManPlayerComponent::new);
+    public static final SparseRoleSlotKey<DreamerPlayerComponent> DREAMER =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("dreamer"), DreamerPlayerComponent.class, DreamerPlayerComponent::new);
+    public static final SparseRoleSlotKey<TaotiePlayerComponent> TAOTIE =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("taotie"), TaotiePlayerComponent.class, TaotiePlayerComponent::new);
+    public static final SparseRoleSlotKey<SwallowedPlayerComponent> SWALLOWED =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("swallowed"), SwallowedPlayerComponent.class, SwallowedPlayerComponent::new);
+    public static final SparseRoleSlotKey<BloodServantPlayerComponent> BLOOD_SERVANT =
+            SparseRoleSlotKey.getOrCreate(HabiRolePort.id("blood_servant"), BloodServantPlayerComponent.class, BloodServantPlayerComponent::new);
 
-    private static final ThreadLocal<DeferredTarget> DEFERRED_CLEAR = new ThreadLocal<>();
+    private static final List<SparseRoleSlotKey<? extends RoleComponent>> SLOTS = List.of(
+            SHADOW_GUARD, VAMPIRE, WEREWOLF, SILENCER, KIDNAPPER, INSTANT_KILLER,
+            CORRUPT_COP, ANT_MAN, DREAMER, TAOTIE, SWALLOWED, BLOOD_SERVANT);
 
-    public static <C extends AutoSyncedComponent> void sync(ComponentKey<C> key, Player player) {
-        if (player == null || player.level().isClientSide) {
-            return;
-        }
-        DeferredTarget deferred = DEFERRED_CLEAR.get();
-        if (deferred != null && deferred.key() == key && deferred.playerId().equals(player.getUUID())) {
-            return;
-        }
-        key.sync(player);
-    }
-
-    public static <C extends AutoSyncedComponent> void clearAndSyncIfChanged(
-            ComponentKey<C> key, Player player, Runnable clearAction) {
-        if (player.level().isClientSide) {
-            clearAction.run();
-            return;
-        }
-        C comp = key.get(player);
-        CompoundTag before = new CompoundTag();
-        if (comp instanceof RoleComponent rc) { rc.writeToSyncNbt(before, player.registryAccess()); } else { comp.writeToNbt(before, player.registryAccess()); }
-        DeferredTarget prev = DEFERRED_CLEAR.get();
-        DEFERRED_CLEAR.set(new DeferredTarget(key, player.getUUID()));
-        try {
-            clearAction.run();
-        } finally {
-            DEFERRED_CLEAR.set(prev);
-        }
-        CompoundTag after = new CompoundTag();
-        if (comp instanceof RoleComponent rc) { rc.writeToSyncNbt(after, player.registryAccess()); } else { comp.writeToNbt(after, player.registryAccess()); }
-        if (!before.equals(after)) {
-            key.sync(player);
+    public static void register(RoleExtensionRegistrar registrar) {
+        for (var slot : SLOTS) {
+            var owner = slot == SWALLOWED ? TAOTIE.getId() : slot.getId();
+            registrar.state(RoleStateSpec.of(slot.getId(), slot.getComponentClass())
+                    .role(RoleKey.of(owner)).build());
         }
     }
 
-    @Override
-    public void registerEntityComponentFactories(EntityComponentFactoryRegistry registry) {
-        registry.beginRegistration(Player.class, SHADOW_GUARD)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(ShadowGuardPlayerComponent::new);
-        registry.beginRegistration(Player.class, VAMPIRE)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(VampirePlayerComponent::new);
-        registry.beginRegistration(Player.class, WEREWOLF)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(WerewolfPlayerComponent::new);
-        registry.beginRegistration(Player.class, SILENCER)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(SilencerPlayerComponent::new);
-        registry.beginRegistration(Player.class, KIDNAPPER)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(KidnapperPlayerComponent::new);
-        registry.beginRegistration(Player.class, INSTANT_KILLER)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(InstantKillerPlayerComponent::new);
-        registry.beginRegistration(Player.class, CORRUPT_COP)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(CorruptCopPlayerComponent::new);
-        registry.beginRegistration(Player.class, ANT_MAN)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(AntManPlayerComponent::new);
-        registry.beginRegistration(Player.class, DREAMER)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(DreamerPlayerComponent::new);
-        registry.beginRegistration(Player.class, TAOTIE)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(TaotiePlayerComponent::new);
-        registry.beginRegistration(Player.class, SWALLOWED)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(SwallowedPlayerComponent::new);
-        registry.beginRegistration(Player.class, BLOOD_SERVANT)
-                .respawnStrategy(RespawnCopyStrategy.NEVER_COPY)
-                .end(BloodServantPlayerComponent::new);
+    public static boolean isSwallowed(Player player) {
+        var state = SWALLOWED.peek(player);
+        return state != null && state.isSwallowed();
+    }
+
+    public static void sync(SparseRoleSlotKey<?> key, Player player) {
+        if (player != null && !player.level().isClientSide && key.peek(player) != null) key.sync(player);
+    }
+
+    public static void clear(Player player) {
+        for (var slot : SLOTS) {
+            if (slot.peek(player) != null) slot.remove(player);
+        }
     }
 }

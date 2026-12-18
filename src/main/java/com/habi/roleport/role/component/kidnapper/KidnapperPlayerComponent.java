@@ -1,5 +1,6 @@
 package com.habi.roleport.role.component.kidnapper;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.KidnapperRole;
 import com.habi.roleport.role.component.PortComponents;
@@ -138,7 +139,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
             return false;
         }
         if (!GameUtils.isPlayerAliveAndSurvival(target)
-                || PortComponents.SWALLOWED.get(target).isSwallowed()
+                || PortComponents.isSwallowed(target)
                 || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(attacker, target)
                 || !io.wifi.starrailexpress.event.AllowPlayerControlled.EVENT.invoker().allowControlled(attacker, target)) {
             attacker.displayClientMessage(
@@ -423,11 +424,10 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
                     false);
             return false;
         }
-        hostageShop.setBalance(hostageShop.balance - RANSOM_COST);
-        hostageShop.sync();
-        SREPlayerShopComponent kidnapperShop = SREPlayerShopComponent.KEY.get(kidnapper);
-        kidnapperShop.addToBalance(RANSOM_COST);
-        kidnapperShop.sync();
+        hostageShop.mutateBalance(-RANSOM_COST, EconomyEvents.LedgerCategory.ROLE_SKILL_COST,
+                EconomyEvents.REPLACEMENT, kidnapper);
+        SREPlayerShopComponent.KEY.get(kidnapper).mutateBalance(RANSOM_COST, EconomyEvents.LedgerCategory.ROLE_PASSIVE_INCOME,
+                EconomyEvents.ADDITION, hostage);
 
         teleportBackToKidnapPoint(hostage);
         clearSedativeEffect(true);
@@ -464,11 +464,10 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
                     true);
             return 0;
         }
-        shop.setBalance(shop.balance - fee);
-        shop.sync();
-        SREPlayerShopComponent kidnapperShop = SREPlayerShopComponent.KEY.get(kidnapper);
-        kidnapperShop.addToBalance(fee);
-        kidnapperShop.sync();
+        shop.mutateBalance(-fee, EconomyEvents.LedgerCategory.ROLE_SKILL_COST,
+                EconomyEvents.REPLACEMENT, kidnapper);
+        SREPlayerShopComponent.KEY.get(kidnapper).mutateBalance(fee, EconomyEvents.LedgerCategory.ROLE_PASSIVE_INCOME,
+                EconomyEvents.ADDITION, hostage);
         hostage.displayClientMessage(
                 Component.translatable("message.habi_role_port.kidnapper.rescue_fee_self", fee)
                         .withStyle(ChatFormatting.YELLOW),

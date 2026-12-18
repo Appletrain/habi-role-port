@@ -1,5 +1,13 @@
 package com.habi.roleport.role.component.moon_duel;
 
+import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
+import com.habitrain.core.api.role.v2.RoleKey;
+import com.habitrain.core.api.role.v2.state.RoleStateApi;
+import com.habitrain.core.api.role.v2.state.RoleStateClientApi;
+import com.habitrain.core.api.role.v2.state.RoleStateKey;
+import com.habitrain.core.api.role.v2.state.RoleStateSpec;
+import com.habitrain.core.api.role.v2.state.SyncPolicy;
+import com.habitrain.core.api.role.v2.state.StateScope;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.BloodServantRole;
 import com.habi.roleport.role.catalog.VampireRole;
@@ -25,21 +33,52 @@ import net.minecraft.world.level.Level;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.noellesroles.init.ModItems;
 import org.jetbrains.annotations.NotNull;
-import org.ladysnake.cca.api.v3.component.ComponentKey;
-import org.ladysnake.cca.api.v3.component.ComponentRegistry;
-import org.ladysnake.cca.api.v3.component.sync.AutoSyncedComponent;
-import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
-import org.ladysnake.cca.api.v3.world.WorldComponentFactoryRegistry;
-import org.ladysnake.cca.api.v3.world.WorldComponentInitializer;
 import pro.fazeclan.river.stupid_express.constants.SEModifiers;
 
 import java.util.UUID;
 
 /** 月圆对决世界组件：存活 <= 总人数/3+2 且德古拉+范海辛均在场时触发（每局至多一次）。 */
-public class MoonDuelWorldComponent
-        implements org.ladysnake.cca.api.v3.component.Component, AutoSyncedComponent, ServerTickingComponent {
-    public static final ComponentKey<MoonDuelWorldComponent> KEY =
-            ComponentRegistry.getOrCreate(HabiRolePort.id("moon_duel"), MoonDuelWorldComponent.class);
+public final class MoonDuelWorldComponent {
+    private static RoleStateKey<MoonDuelWorldComponent> serverKey;
+    private static RoleStateKey<CompoundTag> viewKey;
+
+    public static void register(RoleExtensionRegistrar registrar) {
+        RoleKey role = RoleKey.of(VampireRole.ID);
+        serverKey = registrar.state(RoleStateSpec.of(HabiRolePort.id("moon_duel"), MoonDuelWorldComponent.class)
+                .role(role).scope(StateScope.ROUND).build());
+        viewKey = registrar.state(RoleStateSpec.of(HabiRolePort.id("moon_duel_view"), CompoundTag.class)
+                .role(role).scope(StateScope.ROUND).codec(CompoundTag.CODEC).maxSerializedBytes(1024)
+                .sync(SyncPolicy.ALL).build());
+    }
+
+    public static MoonDuelWorldComponent get(Level world) {
+        if (world == null || serverKey == null) return null;
+        var dimension = world.dimension().location();
+        if (world.isClientSide) {
+            var snapshot = RoleStateClientApi.instance().read(viewKey, StateScope.ROUND, dimension, null);
+            // A synchronized round reset can carry a present snapshot with a null payload.
+            if (!snapshot.present() || snapshot.value() == null) return null;
+            var state = new MoonDuelWorldComponent(world);
+            state.readFromNbt(snapshot.value(), world.registryAccess());
+            return state;
+        }
+        return RoleStateApi.instance().getOrNull(serverKey, null, dimension);
+    }
+
+    public static void start(ServerLevel level, int totalPlayers) {
+        var state = new MoonDuelWorldComponent(level);
+        RoleStateApi.instance().set(serverKey, null, level.dimension().location(), state);
+        state.initializeForGame(totalPlayers);
+    }
+
+    public static void end(ServerLevel level) {
+        var state = get(level);
+        if (state == null) return;
+        state.clearDuelistGlowing();
+        var dimension = level.dimension().location();
+        RoleStateApi.instance().set(viewKey, null, dimension, null);
+        RoleStateApi.instance().set(serverKey, null, dimension, null);
+    }
 
     public static final int DUEL_DURATION = 3 * 60 * 20;
 
@@ -286,7 +325,6 @@ public class MoonDuelWorldComponent
         sync();
     }
 
-    @Override
     public void serverTick() {
         if (!(world instanceof ServerLevel level)) {
             return;
@@ -409,11 +447,12 @@ public class MoonDuelWorldComponent
 
     public void sync() {
         if (!world.isClientSide) {
-            KEY.sync(world);
+            CompoundTag tag = new CompoundTag();
+            writeToNbt(tag, world.registryAccess());
+            RoleStateApi.instance().set(viewKey, null, world.dimension().location(), tag);
         }
     }
 
-    @Override
     public void readFromNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
         moonDuelActive = tag.getBoolean("moonDuelActive");
         hasTriggered = tag.getBoolean("hasTriggered");
@@ -426,7 +465,6 @@ public class MoonDuelWorldComponent
         onlySilencerPsychoActive = tag.getBoolean("onlySilencerPsychoActive");
     }
 
-    @Override
     public void writeToNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
         tag.putBoolean("moonDuelActive", moonDuelActive);
         tag.putBoolean("hasTriggered", hasTriggered);
@@ -444,14 +482,6 @@ public class MoonDuelWorldComponent
         }
         if (onlySilencerPsychoActive) {
             tag.putBoolean("onlySilencerPsychoActive", true);
-        }
-    }
-
-    /** Fabric CCA world entrypoint. */
-    public static final class Registrar implements WorldComponentInitializer {
-        @Override
-        public void registerWorldComponentFactories(WorldComponentFactoryRegistry registry) {
-            registry.register(KEY, MoonDuelWorldComponent::new);
         }
     }
 }

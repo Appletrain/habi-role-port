@@ -49,8 +49,8 @@ public final class PortInstinctVisibility {
             return InstinctOverride.pass();
         }
 
-        if (VampireRole.INSTANCE != null && targetRole == VampireRole.INSTANCE) {
-            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(level);
+        if (VampireRole.INSTANCE != null && targetRole.identifier().equals(VampireRole.INSTANCE.identifier())) {
+            MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(level);
             if (duel != null && duel.isDuelist(target.getUUID())) {
                 return InstinctOverride.color(DUEL_WHITE);
             }

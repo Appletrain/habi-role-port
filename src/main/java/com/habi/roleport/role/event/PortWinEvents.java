@@ -1,5 +1,6 @@
 package com.habi.roleport.role.event;
 
+import io.wifi.starrailexpress.contract.match.PlayerRuleEvents;
 import com.habi.roleport.modifier.PortModifiers;
 import com.habi.roleport.role.catalog.BloodServantRole;
 import com.habi.roleport.role.catalog.CorruptCopRole;
@@ -104,7 +105,7 @@ public final class PortWinEvents {
             int servants = 0;
             int others = 0;
             for (ServerPlayer p : serverLevel.players()) {
-                if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (!GameUtils.isPlayerAliveAndSurvival(p) || !PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
                     continue;
                 }
                 if (VampireRole.INSTANCE != null && game.isRole(p, VampireRole.INSTANCE)) {
@@ -143,7 +144,7 @@ public final class PortWinEvents {
             ServerPlayer cop = null;
             int alive = 0;
             for (ServerPlayer p : serverLevel.players()) {
-                if (!GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (!GameUtils.isPlayerAliveAndSurvival(p) || !PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
                     continue;
                 }
                 alive++;
@@ -172,7 +173,7 @@ public final class PortWinEvents {
             if (victim == null || victim.level().isClientSide) {
                 return true;
             }
-            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(victim.level());
+            MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(victim.level());
             return duel == null || duel.allowDeathBetween(victim, killer instanceof Player kp ? kp : null);
         });
 
@@ -180,7 +181,7 @@ public final class PortWinEvents {
             if (target == null || target.level().isClientSide) {
                 return true;
             }
-            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(target.level());
+            MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(target.level());
             if (duel == null || !duel.isMoonDuelActive()) {
                 return true;
             }
@@ -192,7 +193,7 @@ public final class PortWinEvents {
             if (target == null || target.level().isClientSide) {
                 return true;
             }
-            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(target.level());
+            MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(target.level());
             if (duel == null || !duel.isMoonDuelActive()) {
                 return true;
             }
@@ -204,7 +205,7 @@ public final class PortWinEvents {
             if (marker == null || target == null || target.level().isClientSide) {
                 return true;
             }
-            MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(target.level());
+            MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(target.level());
             if (duel == null || !duel.isMoonDuelActive()) {
                 return true;
             }

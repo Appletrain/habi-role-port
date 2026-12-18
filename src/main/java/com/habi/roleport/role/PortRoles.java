@@ -1,5 +1,15 @@
 package com.habi.roleport.role;
 
+import com.habi.roleport.role.component.PortComponents;
+import com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent;
+import com.habitrain.core.api.role.v2.RoleExtensionEntrypoint;
+import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
+import io.wifi.starrailexpress.api.SRERole;
+import com.habitrain.core.api.role.v2.definition.RoleDefinition;
+import com.habitrain.core.api.role.v2.definition.RolePresentation;
+import com.habitrain.core.api.role.v2.definition.RoleFactionProfile;
+import com.habitrain.core.api.role.v2.definition.RoleSpawnProfile;
+import com.habitrain.core.api.role.v2.definition.RoleCompatibilityProfile;
 import com.habi.roleport.role.catalog.AnglerRole;
 import com.habi.roleport.role.catalog.AntManRole;
 import com.habi.roleport.role.catalog.BloodServantRole;
@@ -14,48 +24,49 @@ import com.habi.roleport.role.catalog.VampireRole;
 import com.habi.roleport.role.catalog.WerewolfRole;
 import com.habi.roleport.role.event.PortRoleEvents;
 
-/**
- * Registers fully custom ported roles into {@link io.wifi.starrailexpress.api.TMMRoles}.
- * Modified-vanilla roles are left to upstream (noellesroles / bouns).
- *
- * <p>自定义职业 id 一律 {@code habi_role_port:<path>}。若其它模组
- * （如 {@code railrolesadapted}）注册了同 path，会在任务书出现双份——见
- * {@link ForeignRoleCleanup}。
- */
-public final class PortRoles {
-    private PortRoles() {}
+/** Core owns the registration transaction. Install the callbacks after the complete catalog is available. */
+public final class PortRoles implements RoleExtensionEntrypoint {
+    @Override public boolean requiresClient() { return true; }
 
-    public static void init() {
-        // 先清一遍：应对比我们更早加载的外来模组
+    @Override
+    public void register(RoleExtensionRegistrar registrar) {
+        PortComponents.register(registrar);
+        MoonDuelWorldComponent.register(registrar);
+        ShadowGuardRole.register(registrar);
+        AnglerRole.register(registrar);
+        InstantKillerRole.register(registrar);
+        AntManRole.register(registrar);
+        DreamerRole.register(registrar);
+        VampireRole.register(registrar);
+        WerewolfRole.register(registrar);
+        BloodServantRole.register(registrar);
+        CorruptCopRole.register(registrar);
+        SilencerRole.register(registrar);
+        KidnapperRole.register(registrar);
+        TaotieRole.register(registrar);
+    }
+
+    /** Preserve the subclass callbacks as well as its declared faction and spawn defaults. */
+    public static SRERole add(RoleExtensionRegistrar registrar, SRERole role) {
+        return registrar.add(RoleDefinition.builder(role.identifier())
+                .presentation(RolePresentation.builder().color(role.getColor()).moodType(role.getMoodType()).build())
+                .faction(RoleFactionProfile.builder().innocent(role.isInnocent()).killer(role.canUseKiller())
+                        .neutral(role.isNeutrals()).build())
+                .spawn(RoleSpawnProfile.builder().defaultMax(role.defaultMaxCount)
+                        .enableChance(role.defaultEnableChance).needPlayerCount(role.defaultEnableNeedPlayerCount)
+                        .maxPlayerCount(role.defaultEnableMaxPlayerCount).build())
+                .compatibility(RoleCompatibilityProfile.builder().build())
+                .maxSprintTime(Math.max(0, role.getMaxSprintTime())).canSeeTime(role.canSeeTime())
+                .roleFactory(def -> role).build());
+    }
+
+    @Override
+    public void onCommitted() {
         ForeignRoleCleanup.stripFromRegistry();
-
-        ShadowGuardRole.register();
-        AnglerRole.register();
-        InstantKillerRole.register();
-        AntManRole.register();
-        DreamerRole.register();
-        VampireRole.register();
-        WerewolfRole.register();
-        // 范海辛只作为德古拉的绑定职业出现（expandWithCompanionRoles 会自动生成）。
-        // 必须把随机池上限设为 0：否则范海辛既可能被平民池独立选中，又会被绑定展开再加一个，
-        // 导致一局出现两个范海辛。德古拉仍走中立池（默认上限 1）。
-        org.agmas.harpymodloader.Harpymodloader.setRoleMaximum(
-                WerewolfRole.INSTANCE.getIdentifier(), 0);
-        // 德古拉与范海辛：绑定出现（companion/occupation），不是互斥 opposing
-        // addTwoWayOpposingRole 会走 removeOpposingJobs，反而让两者不能同局
-        if (VampireRole.INSTANCE != null && WerewolfRole.INSTANCE != null) {
-            org.agmas.harpymodloader.modded_murder.RoleAssignmentManager.addOccupationRole(
-                    VampireRole.INSTANCE, WerewolfRole.INSTANCE);
-        }
-        BloodServantRole.register();
-        CorruptCopRole.register();
-        SilencerRole.register();
-        KidnapperRole.register();
-        TaotieRole.register();
-
-        // 再清：应对已写入 map 的重复项；之后加载的外来注册靠 mixin 拦截
-        ForeignRoleCleanup.stripFromRegistry();
-
+        org.agmas.harpymodloader.Harpymodloader.setRoleMaximum(WerewolfRole.ID, 0);
+        org.agmas.harpymodloader.modded_murder.RoleAssignmentManager.addOccupationRole(
+                VampireRole.INSTANCE, WerewolfRole.INSTANCE);
+        PortRoleRules.register();
         PortRoleEvents.register();
     }
 }

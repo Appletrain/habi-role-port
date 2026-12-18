@@ -145,8 +145,8 @@ public final class TaotieHandler {
             comp.releaseAllPlayers(victim.position());
             comp.endTaotieMoment();
         }
-        SwallowedPlayerComponent swallowed = PortComponents.SWALLOWED.get(victim);
-        if (swallowed.isSwallowed()
+        SwallowedPlayerComponent swallowed = PortComponents.SWALLOWED.peek(victim);
+        if (swallowed != null && swallowed.isSwallowed()
                 && victim instanceof ServerPlayer sp
                 && victim.level() instanceof ServerLevel level) {
             Player taotie = swallowed.getSwallowedBy() == null ? null : level.getPlayerByUUID(swallowed.getSwallowedBy());
@@ -213,8 +213,8 @@ public final class TaotieHandler {
             }
         }
         for (ServerPlayer player : level.players()) {
-            SwallowedPlayerComponent swallowed = PortComponents.SWALLOWED.get(player);
-            if (swallowed.isSwallowed()) {
+            SwallowedPlayerComponent swallowed = PortComponents.SWALLOWED.peek(player);
+            if (swallowed != null && swallowed.isSwallowed()) {
                 Player owner = swallowed.getSwallowedBy() == null
                         ? null
                         : level.getPlayerByUUID(swallowed.getSwallowedBy());

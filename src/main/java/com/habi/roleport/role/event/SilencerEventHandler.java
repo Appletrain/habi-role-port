@@ -71,7 +71,7 @@ public final class SilencerEventHandler {
             if (SilencedPlayerTracker.isSilenced(sender)) {
                 return false;
             }
-            return !PortComponents.SWALLOWED.get(sender).isSwallowed();
+            return !PortComponents.isSwallowed(sender);
         });
     }
 

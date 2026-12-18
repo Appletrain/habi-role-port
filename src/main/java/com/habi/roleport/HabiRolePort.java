@@ -3,7 +3,6 @@ package com.habi.roleport;
 import com.habi.roleport.modifier.PortModifiers;
 import com.habi.roleport.net.PortPackets;
 import com.habi.roleport.role.ForeignRoleCleanup;
-import com.habi.roleport.role.PortRoles;
 import com.habi.roleport.sound.PortSounds;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -23,7 +22,6 @@ public final class HabiRolePort implements ModInitializer {
     public void onInitialize() {
         PortSounds.register();
         PortPackets.register();
-        PortRoles.init();
         PortModifiers.init();
         com.habi.roleport.role.event.PortInstinctVisibility.register();
         // 其它模组可能在我们之后才 registerRole；进服前再扫一遍 ROLES

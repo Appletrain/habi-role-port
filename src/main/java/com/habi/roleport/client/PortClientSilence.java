@@ -50,7 +50,7 @@ public final class PortClientSilence {
                 || !SREClient.gameComponent.isRunning()) {
             return false;
         }
-        var state = com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent.KEY.get(client.level);
+        var state = com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent.get(client.level);
         return state != null && state.isOnlySilencerPsychoActive();
     }
 }

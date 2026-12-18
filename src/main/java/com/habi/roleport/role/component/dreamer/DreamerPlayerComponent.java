@@ -190,11 +190,11 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
         if (protectedPlayer instanceof ServerPlayer serverProtected
                 && player instanceof ServerPlayer serverDreamer) {
             // 传送前清理绑匪迷药或饕餮吞噬状态，避免把控制状态带走。
-            KidnapperPlayerComponent kidnapperComp = PortComponents.KIDNAPPER.get(serverProtected);
+            KidnapperPlayerComponent kidnapperComp = PortComponents.KIDNAPPER.peek(serverProtected);
             if (kidnapperComp != null && kidnapperComp.isUnderSedativeEffect()) {
                 kidnapperComp.clearSedativeEffect(false);
             }
-            SwallowedPlayerComponent swallowedComp = PortComponents.SWALLOWED.get(serverProtected);
+            SwallowedPlayerComponent swallowedComp = PortComponents.SWALLOWED.peek(serverProtected);
             if (swallowedComp != null && swallowedComp.isSwallowed()) {
                 UUID ownerId = swallowedComp.getSwallowedBy();
                 if (ownerId != null && serverDreamer.serverLevel().getPlayerByUUID(ownerId) instanceof ServerPlayer taotie) {
@@ -359,7 +359,7 @@ public class DreamerPlayerComponent implements RoleComponent, ServerTickingCompo
         for (ServerPlayer other : serverDreamer.serverLevel().players()) {
             if (other == serverDreamer
                     || !GameUtils.isPlayerAliveAndSurvival(other)
-                    || PortComponents.SWALLOWED.get(other).isSwallowed()) {
+                    || PortComponents.isSwallowed(other)) {
                 continue;
             }
             if (other.distanceTo(serverDreamer) <= POTION_AURA_RADIUS) {

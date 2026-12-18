@@ -145,9 +145,6 @@ public final class VampireEventHandler {
 
         // 血仆替死挂载在护盾结算之后：先消耗德古拉自身护盾，再由绑定该主君的血仆替死。
         AfterShieldAllowPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
-            if (ForceKillContext.isForced()) {
-                return true;
-            }
             if (victim == null || victim.level().isClientSide || VampireRole.INSTANCE == null) {
                 return true;
             }

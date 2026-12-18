@@ -1,29 +1,21 @@
-package com.habi.roleport.mixin.client;
+package com.habi.roleport.client;
 
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.kidnapper.KidnapperPlayerComponent;
+import io.wifi.starrailexpress.cca.SREPlayerShopComponent;
 import io.wifi.starrailexpress.client.SREClient;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
-import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** 迷药手帕效果期间渲染全黑覆盖层（挂在 Gui.render 尾部以兼容 MC 1.21.1 分层渲染并避免遮挡后续 Screen）。 */
-@Mixin(Gui.class)
-public class SedativeHandkerchiefOverlayMixin {
-    @Shadow @Final private Minecraft minecraft;
+public final class SedativeOverlay {
+    private SedativeOverlay() {}
 
-    @Inject(method = "render", at = @At("TAIL"))
-    private void habi$renderSedativeOverlay(GuiGraphics graphics, DeltaTracker delta, CallbackInfo ci) {
+    static void render(GuiGraphics graphics, DeltaTracker delta) {
+        var minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null
                 || SREClient.gameComponent == null
@@ -31,7 +23,7 @@ public class SedativeHandkerchiefOverlayMixin {
                 || !GameUtils.isPlayerAliveAndSurvival(player)) {
             return;
         }
-        KidnapperPlayerComponent component = PortComponents.KIDNAPPER.get(player);
+        KidnapperPlayerComponent component = PortComponents.KIDNAPPER.peek(player);
         if (component == null || !component.isUnderSedativeEffect()) {
             return;
         }
@@ -46,5 +38,12 @@ public class SedativeHandkerchiefOverlayMixin {
         int remainingSeconds = component.getSedativeRemainingSeconds();
         Component timeText = Component.translatable("hud.habi_role_port.sedative.remaining_time", remainingSeconds);
         graphics.drawCenteredString(minecraft.font, timeText, width / 2, height / 2 + 10, 0xFFAAAAAA);
+
+        int balance = SREPlayerShopComponent.KEY.get(player).balance;
+        int cost = KidnapperPlayerComponent.RANSOM_COST;
+        Component ransom = Component.translatable(balance >= cost
+                ? "hud.habi_role_port.sedative.ransom_ready" : "hud.habi_role_port.sedative.ransom_short", balance, cost);
+        graphics.drawCenteredString(minecraft.font, ransom, width / 2, height / 2 + 26,
+                balance >= cost ? 0xFF55FF55 : 0xFFFFAA55);
     }
 }

@@ -1,5 +1,7 @@
 package com.habi.roleport.role.catalog;
 
+import com.habi.roleport.role.PortRoles;
+import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.shop.PortShops;
@@ -19,8 +21,8 @@ public final class BloodServantRole {
 
     private BloodServantRole() {}
 
-    public static void register() {
-        INSTANCE = TMMRoles.registerRole(new NormalRole(
+    public static void register(RoleExtensionRegistrar registrar) {
+        INSTANCE = PortRoles.add(registrar, new NormalRole(
                         ID,
                         new Color(100, 0, 0).getRGB(),
                         false,

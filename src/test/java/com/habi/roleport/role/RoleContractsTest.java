@@ -100,20 +100,26 @@ class RoleContractsTest {
 
         String mixinsJson = Files.readString(
                 Path.of("src/main/resources/habi_role_port.mixins.json"), StandardCharsets.UTF_8);
-        assertTrue(mixinsJson.contains("CorruptCopHandcuffBlockMixin"),
-                "CorruptCopHandcuffBlockMixin must be registered in habi_role_port.mixins.json");
-        assertTrue(mixinsJson.contains("CorruptCopCrowbarCooldownMixin"),
-                "CorruptCopCrowbarCooldownMixin must be registered in habi_role_port.mixins.json");
+        var mixins = JsonParser.parseString(mixinsJson).getAsJsonObject();
+        assertEquals(1, mixins.getAsJsonArray("mixins").size());
+        assertEquals("AnglerFishingMixin", mixins.getAsJsonArray("mixins").get(0).getAsString());
+        assertFalse(mixins.has("client"));
+        String manifest = Files.readString(Path.of("src/main/resources/fabric.mod.json"));
+        assertFalse(manifest.contains("cardinal-components"));
+        assertTrue(manifest.contains("habitrain:role_extensions"));
+        String rules = Files.readString(Path.of("src/main/java/com/habi/roleport/role/PortRoleRules.java"));
+        assertTrue(rules.contains("ALLOW_HANDCUFFS.register"));
+        assertTrue(rules.contains("item == TMMItems.CROWBAR && active(player, CorruptCopRole.INSTANCE) ? 10 * 20"));
+        assertTrue(rules.contains("BEFORE_GUN_FIRE.register"));
+        assertTrue(rules.contains("withSuppressedAudioAndVisuals()"));
+    }
 
-        String suppressorMixin = Files.readString(
-                Path.of("src/main/java/com/habi/roleport/mixin/CorruptCopGunSuppressorMixin.java"), StandardCharsets.UTF_8);
-        String suppressorCode = suppressorMixin
-                .replaceAll("(?s)/\\*.*?\\*/", "")
-                .replaceAll("//.*", "");
-        assertTrue(suppressorCode.contains("@WrapOperation"),
-                "CorruptCopGunSuppressorMixin must use MixinExtras @WrapOperation");
-        assertFalse(suppressorCode.contains("@Redirect"),
-                "CorruptCopGunSuppressorMixin must not use brittle @Redirect(ordinal=...)");
+    @Test
+    void silencedMoodCannotRecoverAndLossIsDoubled() {
+        assertEquals(0f, PortRoleRules.silencedMood(0f, 1f));
+        assertEquals(0f, PortRoleRules.silencedMood(0.25f, 0.25f));
+        assertEquals(0f, PortRoleRules.silencedMood(0.5f, -0.5f));
+        assertEquals(0.25f, PortRoleRules.silencedMood(0.75f, 0.5f));
     }
 
     @Test
@@ -203,17 +209,17 @@ class RoleContractsTest {
                 "Dreamer shop must include 200g healing reagent");
 
         // 3) 钓鱼佬：需等待鱼咬钩（nibble > 0）；木竿为 7 项纯辅助池，银竿含真刀/消防斧，金竿含短管霰弹枪
-        String anglerMixin = Files.readString(
-                Path.of("src/main/java/com/habi/roleport/mixin/AnglerFishingMixin.java"), StandardCharsets.UTF_8);
-        assertTrue(anglerMixin.contains("this.nibble <= 0"),
-                "AnglerFishingMixin must require vanilla nibble > 0 fish bite before awarding loot");
-        assertFalse(anglerMixin.contains("BUCKET_OF_H2SO4"), "Wooden rod must not drop sulfuric acid bucket");
-        int defaultIdx = anglerMixin.indexOf("default -> pick(");
+        String fishing = Files.readString(
+                Path.of("src/main/java/com/habi/roleport/role/AnglerFishing.java"), StandardCharsets.UTF_8);
+        assertTrue(fishing.contains("nibble <= 0"),
+                "AnglerFishing must require vanilla nibble > 0 fish bite before awarding loot");
+        assertFalse(fishing.contains("BUCKET_OF_H2SO4"), "Wooden rod must not drop sulfuric acid bucket");
+        int defaultIdx = fishing.indexOf("default -> pick(");
         assertTrue(defaultIdx > 0);
-        String woodenPool = anglerMixin.substring(defaultIdx);
+        String woodenPool = fishing.substring(defaultIdx);
         assertFalse(woodenPool.contains("freshKnife") || woodenPool.contains("FIRE_AXE"),
                 "Wooden rod pool must remain utility-only per v4.3.0");
-        assertTrue(anglerMixin.contains("SHORT_SHOTGUN") && anglerMixin.contains("DIVING_HELMET"),
+        assertTrue(fishing.contains("SHORT_SHOTGUN") && fishing.contains("DIVING_HELMET"),
                 "Angler pools must match v4.3.0 silver/golden tiers");
 
         // 4) 服务端权威本能透视与时刻状态同步注册校验

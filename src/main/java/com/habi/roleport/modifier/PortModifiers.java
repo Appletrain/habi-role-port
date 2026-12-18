@@ -6,7 +6,6 @@ import com.habi.roleport.role.catalog.DreamerRole;
 import com.habi.roleport.role.catalog.TaotieRole;
 import com.habi.roleport.role.catalog.VampireRole;
 import com.habi.roleport.role.component.silencer.SilencedPlayerTracker;
-import com.habi.roleport.role.event.ForceKillContext;
 import com.habi.roleport.util.RoundTaskScheduler;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.api.TMMRoles;
@@ -96,6 +95,7 @@ public final class PortModifiers {
 
     public static void clearRoundState(ServerLevel level) {
         if (level != null) {
+            ConcussionMoveBan.clear(level);
             for (ServerPlayer player : level.players()) {
                 if (CONCUSSION_DOWN.contains(player.getUUID())) {
                     deactivateConcussionBody(player);
@@ -146,6 +146,7 @@ public final class PortModifiers {
         // 起义军修饰符不能出现在巫毒师职业身上
         INSURGENT.cannotBeAppliedTo = new HashSet<>(List.of(ModRoles.VOODOO));
 
+        ConcussionMoveBan.register();
         registerSchedulerHooks();
         // 先注册起义军，再注册脑震荡，确保同时命中时优先结算起义军反杀重生而非转失忆患者。
         registerInsurgent();
@@ -179,9 +180,6 @@ public final class PortModifiers {
     }
 
     private static boolean handleConcussion(Player victim) {
-        if (ForceKillContext.isForced()) {
-            return true;
-        }
         if (!(victim instanceof ServerPlayer sp) || sp.level().isClientSide) {
             return true;
         }
@@ -235,7 +233,7 @@ public final class PortModifiers {
         sp.stopRiding();
         sp.setGameMode(GameType.ADVENTURE);
 
-        // 激活伪装倒地假尸体状态（供 vanilla_override mixin 联动定身）
+        // 激活伪装倒地假尸体状态并定身
         activateConcussionBody(sp, downTicks);
 
         sp.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, downTicks, 4, false, false, false));
@@ -307,8 +305,8 @@ public final class PortModifiers {
         return false;
     }
 
-    /** 必须保留精准方法名与签名以兼容 vanilla_override 的 PortModifierDelayMixin。 */
     private static void activateConcussionBody(ServerPlayer player, int ticks) {
+        ConcussionMoveBan.claimMoveBan(player, ticks);
         try {
             var fakeDeath = InsaneKillerPlayerComponent.KEY.get(player);
             fakeDeath.deathState = ticks;
@@ -324,8 +322,8 @@ public final class PortModifiers {
         }
     }
 
-    /** 必须保留精准方法名与签名以兼容 vanilla_override 的 PortModifierDelayMixin。 */
     private static void deactivateConcussionBody(ServerPlayer player) {
+        ConcussionMoveBan.releaseMoveBan(player);
         try {
             var fakeDeath = InsaneKillerPlayerComponent.KEY.get(player);
             fakeDeath.deathState = -1;
@@ -342,11 +340,9 @@ public final class PortModifiers {
     }
 
     private static void registerInsurgent() {
+        var config = PortModifiersConfig.load();
         // 挂载在护盾结算之后，尊重受害者护盾后再触发起义军反杀。
         AfterShieldAllowPlayerDeathWithKiller.EVENT.register((victim, killer, deathReason) -> {
-            if (ForceKillContext.isForced()) {
-                return true;
-            }
             if (!(victim instanceof ServerPlayer victimPlayer) || victim.level().isClientSide) {
                 return true;
             }
@@ -433,7 +429,7 @@ public final class PortModifiers {
                         1.0F);
             });
 
-            SCHEDULER.schedule(server.getTickCount(), 1, roundDim, () -> {
+            SCHEDULER.schedule(server.getTickCount(), config.modifierRevealDelayTicks(), roundDim, () -> {
                 ServerPlayer k = server.getPlayerList().getPlayer(killerId);
                 if (k == null
                         || !k.level().dimension().equals(roundDim)

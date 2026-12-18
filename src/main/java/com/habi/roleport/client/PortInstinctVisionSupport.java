@@ -38,7 +38,7 @@ public final class PortInstinctVisionSupport {
                 || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)) {
             return TrueFalseAndCustomResult.pass();
         }
-        if (PortComponents.SWALLOWED.get(targetPlayer).isSwallowed()) {
+        if (PortComponents.isSwallowed(targetPlayer)) {
             return TrueFalseAndCustomResult.pass();
         }
         return TrueFalseAndCustomResult.custom(highlightColor);

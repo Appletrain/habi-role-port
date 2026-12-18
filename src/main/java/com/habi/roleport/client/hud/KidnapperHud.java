@@ -30,7 +30,7 @@ public final class KidnapperHud {
                 if (client.player == null) {
                     return;
                 }
-                KidnapperPlayerComponent component = PortComponents.KIDNAPPER.get(client.player);
+                KidnapperPlayerComponent component = PortComponents.KIDNAPPER.peek(client.player);
                 if (component == null || !component.hasTemporaryShield()) {
                     return;
                 }
@@ -51,7 +51,7 @@ public final class KidnapperHud {
                 if (client.player == null || client.options.hideGui || client.screen != null) {
                     return;
                 }
-                KidnapperPlayerComponent component = PortComponents.KIDNAPPER.get(client.player);
+                KidnapperPlayerComponent component = PortComponents.KIDNAPPER.peek(client.player);
                 if (component == null || !component.isUnderSedativeEffect()) {
                     return;
                 }

@@ -1,5 +1,6 @@
 package com.habi.roleport;
 
+import com.habi.roleport.client.PortRoleView;
 import com.habi.roleport.client.CorruptCopInstinctVisionHandler;
 import com.habi.roleport.client.PortClientAmbientSounds;
 import com.habi.roleport.client.PortClientSilence;
@@ -18,6 +19,7 @@ public final class HabiRolePortClient implements ClientModInitializer {
         ForeignRoleCleanup.stripFromRegistry();
         PortClientAmbientSounds.register();
         PortClientSilence.register();
+        PortRoleView.register();
         PortClientSwallowedState.register();
         VampireHud.register();
         KidnapperHud.register();

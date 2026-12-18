@@ -113,6 +113,8 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         if (target == null || target.level() != taotie.level()) {
             return false;
         }
+        if (!io.wifi.starrailexpress.contract.match.PlayerRuleEvents.ALLOW_TARGET.invoker()
+                .allow(taotie, target, io.wifi.starrailexpress.contract.match.PlayerRuleEvents.Interaction.DEVOUR)) return false;
         if (taotie.distanceToSqr(target) > SWALLOW_DISTANCE_SQUARED) {
             return false;
         }
@@ -283,7 +285,7 @@ public class TaotiePlayerComponent implements RoleComponent, ServerTickingCompon
         if (player.tickCount % 100 == 0 && player.level() instanceof ServerLevel world) {
             int alive = 0;
             for (ServerPlayer p : world.players()) {
-                if (GameUtils.isPlayerAliveAndSurvival(p)) {
+                if (GameUtils.isPlayerAliveAndSurvival(p) && io.wifi.starrailexpress.contract.match.PlayerRuleEvents.WIN_POPULATION.invoker().counts(p)) {
                     alive++;
                 }
             }

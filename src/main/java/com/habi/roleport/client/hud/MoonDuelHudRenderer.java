@@ -20,7 +20,7 @@ public final class MoonDuelHudRenderer {
         if (game == null || !game.isRunning()) {
             return;
         }
-        MoonDuelWorldComponent duel = MoonDuelWorldComponent.KEY.get(mc.level);
+        MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(mc.level);
         if (duel == null || !duel.isMoonDuelActive()) {
             return;
         }

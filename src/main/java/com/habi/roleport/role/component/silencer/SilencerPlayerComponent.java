@@ -110,7 +110,7 @@ public class SilencerPlayerComponent implements RoleComponent, ServerTickingComp
             boolean targetValid = target != null
                     && target.level() == sp.level()
                     && GameUtils.isPlayerAliveAndSurvival(target)
-                    && !PortComponents.SWALLOWED.get(target).isSwallowed();
+                    && !PortComponents.isSwallowed(target);
             if (!casterValid || !targetValid) {
                 markedTargetUuid = null;
                 markedTargetName = null;

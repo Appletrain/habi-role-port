@@ -65,7 +65,7 @@ public final class PortPackets {
         if (target == null
                 || target.level() != silencer.level()
                 || !GameUtils.isPlayerAliveAndSurvival(target)
-                || PortComponents.SWALLOWED.get(target).isSwallowed()) {
+                || PortComponents.isSwallowed(target)) {
             if (comp.hasMarkedTarget() && targetUuid.equals(comp.getMarkedTargetUuid())) {
                 comp.clearMarkAndCooldown();
             }

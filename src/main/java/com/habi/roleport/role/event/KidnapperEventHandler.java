@@ -1,5 +1,6 @@
 package com.habi.roleport.role.event;
 
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.kidnapper.KidnapperPlayerComponent;
@@ -25,32 +26,34 @@ public final class KidnapperEventHandler {
     }
 
     private static void registerSedativeHandkerchief() {
-        AttackEntityCallback.EVENT.register((attacker, world, hand, target, hitResult) -> {
-            if (world.isClientSide || !(attacker instanceof ServerPlayer serverAttacker)) {
-                return InteractionResult.PASS;
-            }
-            ItemStack stack = attacker.getItemInHand(hand);
-            if (!PortShops.isSedativeHandkerchief(stack)) {
-                return InteractionResult.PASS;
-            }
-            if (!(target instanceof ServerPlayer serverTarget)) {
-                return InteractionResult.PASS;
-            }
-            boolean ok = KidnapperPlayerComponent.tryUseSedativeHandkerchief(
-                    serverAttacker, serverTarget, stack);
-            return ok ? InteractionResult.SUCCESS : InteractionResult.FAIL;
-        });
+        AttackEntityCallback.EVENT.register(KidnapperEventHandler::trySedative);
+        UseEntityCallback.EVENT.register(KidnapperEventHandler::trySedative);
+    }
+
+    private static InteractionResult trySedative(net.minecraft.world.entity.player.Player attacker,
+            net.minecraft.world.level.Level world, net.minecraft.world.InteractionHand hand,
+            net.minecraft.world.entity.Entity target, net.minecraft.world.phys.EntityHitResult hitResult) {
+        if (world.isClientSide || !(attacker instanceof ServerPlayer serverAttacker)) {
+            return InteractionResult.PASS;
+        }
+        ItemStack stack = attacker.getItemInHand(hand);
+        if (!PortShops.isSedativeHandkerchief(stack)) {
+            return InteractionResult.PASS;
+        }
+        if (!(target instanceof ServerPlayer serverTarget)) {
+            return InteractionResult.PASS;
+        }
+        boolean ok = KidnapperPlayerComponent.tryUseSedativeHandkerchief(
+                serverAttacker, serverTarget, stack);
+        return ok ? InteractionResult.SUCCESS : InteractionResult.FAIL;
     }
 
     private static void registerKidnapperHostageKillRule() {
         AfterShieldAllowPlayerDeathWithKiller.EVENT.register((victim, killer, reason) -> {
-            if (ForceKillContext.isForced()) {
-                return true;
-            }
             if (!(victim instanceof ServerPlayer hostagePlayer)) {
                 return true;
             }
-            KidnapperPlayerComponent hostage = PortComponents.KIDNAPPER.get(hostagePlayer);
+            KidnapperPlayerComponent hostage = PortComponents.KIDNAPPER.peek(hostagePlayer);
             if (hostage == null || !hostage.isUnderSedativeEffect()) {
                 return true;
             }
@@ -93,7 +96,7 @@ public final class KidnapperEventHandler {
             }
             try {
                 for (ServerPlayer candidate : kidnapperPlayer.getServer().getPlayerList().getPlayers()) {
-                    KidnapperPlayerComponent hostageComp = PortComponents.KIDNAPPER.get(candidate);
+                    KidnapperPlayerComponent hostageComp = PortComponents.KIDNAPPER.peek(candidate);
                     if (hostageComp == null || !hostageComp.isUnderSedativeEffect()) {
                         continue;
                     }

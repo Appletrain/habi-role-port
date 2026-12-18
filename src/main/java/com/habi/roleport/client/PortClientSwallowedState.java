@@ -51,7 +51,7 @@ public final class PortClientSwallowedState {
 
     private static boolean isSwallowed(Minecraft client) {
         try {
-            return PortComponents.SWALLOWED.get(client.player).isSwallowed();
+            return PortComponents.isSwallowed(client.player);
         } catch (RuntimeException ignored) {
             return false;
         }

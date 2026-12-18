@@ -1,5 +1,6 @@
 package com.habi.roleport.role.component.instant_killer;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents;
 import com.habi.roleport.role.catalog.InstantKillerRole;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
@@ -39,6 +40,8 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
     private int remainingUses = MAX_USES;
     private int killCount = 0;
     private int abilityCooldownTicks;
+    private UUID lockedTarget;
+    private long lockUntil;
 
     public InstantKillerPlayerComponent(Player player) {
         this.player = player;
@@ -54,6 +57,7 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         remainingUses = MAX_USES;
         killCount = 0;
         abilityCooldownTicks = 0;
+        lockedTarget = null;
         sync();
     }
 
@@ -95,6 +99,19 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         if (abilityCooldownTicks > 0) {
             abilityCooldownTicks--;
         }
+        if (lockedTarget != null && viewTarget() == null) {
+            lockedTarget = null;
+            sync();
+        }
+    }
+
+    public @org.jetbrains.annotations.Nullable Player viewTarget() {
+        if (lockedTarget == null || player.level().getGameTime() >= lockUntil
+                || !GameUtils.isGameRunning(player) || !player.isAlive() || !GameUtils.isPlayerAliveAndSurvival(player)
+                || !SREGameWorldComponent.KEY.get(player.level()).isRole(player, InstantKillerRole.INSTANCE)) return null;
+        Player target = player.level().getPlayerByUUID(lockedTarget);
+        return target != null && target.isAlive() && !target.isRemoved() && GameUtils.isPlayerAliveAndSurvival(target)
+                ? target : null;
     }
 
     public boolean useInstantKillAbility(UUID targetUuid) {
@@ -138,7 +155,7 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         if (target == null
                 || target.level() != serverPlayer.level()
                 || !GameUtils.isPlayerAliveAndSurvival(target)
-                || PortComponents.SWALLOWED.get(target).isSwallowed()
+                || PortComponents.isSwallowed(target)
                 || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(serverPlayer, target)) {
             serverPlayer.displayClientMessage(
                     Component.translatable("message.habi_role_port.instant_killer.target_invalid")
@@ -155,8 +172,14 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         }
 
         Vec3 destination = computeSafeBehindPosition(serverPlayer, target);
+        if (destination == null) {
+            serverPlayer.displayClientMessage(Component.translatable("message.habi_role_port.instant_killer.target_invalid")
+                    .withStyle(ChatFormatting.RED), true);
+            return false;
+        }
         float[] rot = computeLookAngles(destination, serverPlayer.getEyeHeight(serverPlayer.getPose()), target);
-        shop.addToBalance(-COST_PER_USE);
+        shop.mutateBalance(-COST_PER_USE, EconomyEvents.LedgerCategory.ROLE_SKILL_COST,
+                EconomyEvents.ADDITION, null);
         serverPlayer.teleportTo(
                 target.serverLevel(),
                 destination.x,
@@ -164,6 +187,8 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
                 destination.z,
                 rot[0],
                 rot[1]);
+        serverPlayer.fallDistance = 0.0F;
+        serverPlayer.setDeltaMovement(Vec3.ZERO);
         serverPlayer.addEffect(
                 new MobEffectInstance(MobEffects.INVISIBILITY, INVISIBILITY_DURATION, 0, false, false, false));
         serverPlayer.level().playSound(
@@ -176,6 +201,8 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         serverPlayer.closeContainer();
 
         abilityCooldownTicks = ABILITY_COOLDOWN_TICKS;
+        lockedTarget = targetUuid;
+        lockUntil = serverPlayer.level().getGameTime() + 20;
 
         remainingUses--;
         sync();
@@ -186,7 +213,7 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         return true;
     }
 
-    private static Vec3 computeSafeBehindPosition(ServerPlayer killer, ServerPlayer target) {
+    private static @org.jetbrains.annotations.Nullable Vec3 computeSafeBehindPosition(ServerPlayer killer, ServerPlayer target) {
         Vec3 look = target.getLookAngle();
         Vec3 horizontalLook = new Vec3(look.x, 0.0, look.z);
         if (horizontalLook.lengthSqr() > 1.0E-4) {
@@ -199,7 +226,9 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
         if (isSafeStandPoint(level, killer, behind)) {
             return behind;
         }
-        return target.position();
+        // A target may be airborne, crouching under a low ceiling, or standing at an edge.
+        Vec3 closer = target.position().subtract(horizontalLook.scale(0.8));
+        return isSafeStandPoint(level, killer, closer) ? closer : null;
     }
 
     private static boolean isSafeStandPoint(ServerLevel level, ServerPlayer player, Vec3 pos) {
@@ -241,23 +270,30 @@ public class InstantKillerPlayerComponent implements RoleComponent, ServerTickin
 
     @Override
     public void writeToNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
-        writeToSyncNbt(tag, registryLookup);
-    }
-
-    @Override
-    public void readFromNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
-        readFromSyncNbt(tag, registryLookup);
-    }
-
-    @Override
-    public void writeToSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
         tag.putInt("remainingUses", remainingUses);
         tag.putInt("killCount", killCount);
     }
 
     @Override
-    public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+    public void readFromNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        lockedTarget = null;
         remainingUses = tag.contains("remainingUses") ? tag.getInt("remainingUses") : MAX_USES;
-        killCount = tag.contains("killCount") ? tag.getInt("killCount") : 0;
+        killCount = tag.getInt("killCount");
+    }
+
+    @Override
+    public void writeToSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        writeToNbt(tag, registryLookup);
+        if (lockedTarget != null) {
+            tag.putUUID("ViewTarget", lockedTarget);
+            tag.putLong("LockUntil", lockUntil);
+        }
+    }
+
+    @Override
+    public void readFromSyncNbt(@NotNull CompoundTag tag, HolderLookup.Provider registryLookup) {
+        readFromNbt(tag, registryLookup);
+        lockedTarget = tag.hasUUID("ViewTarget") ? tag.getUUID("ViewTarget") : null;
+        lockUntil = tag.getLong("LockUntil");
     }
 }

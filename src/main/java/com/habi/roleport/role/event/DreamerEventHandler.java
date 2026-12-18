@@ -4,7 +4,6 @@ import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.DreamerRole;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.dreamer.DreamerPlayerComponent;
-import com.habi.roleport.role.event.ForceKillContext;
 import com.habi.roleport.role.shop.PortShops;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
@@ -37,9 +36,6 @@ public final class DreamerEventHandler {
         // 统一挂载在 AfterShieldAllowPlayerDeathWithKiller（GameMode.killPlayer 无论有无 killer 均触发），
         // 确保排在绑匪人质救援/赎金与德古拉血仆替死之后结算，不会误吞营救与替死。
         AfterShieldAllowPlayerDeathWithKiller.EVENT.register((player, killer, deathReason) -> {
-            if (ForceKillContext.isForced()) {
-                return true;
-            }
             if (player == null || player.level().isClientSide || DreamerRole.INSTANCE == null) {
                 return true;
             }

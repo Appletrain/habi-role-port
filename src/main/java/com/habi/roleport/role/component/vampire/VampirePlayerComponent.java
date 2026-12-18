@@ -216,7 +216,7 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
         if (targetPlayer == null
                 || targetPlayer.level() != serverPlayer.level()
                 || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)
-                || PortComponents.SWALLOWED.get(targetPlayer).isSwallowed()
+                || PortComponents.isSwallowed(targetPlayer)
                 || !com.habi.roleport.role.event.PortTargetFinders.isTargetAllowed(serverPlayer, targetPlayer)) {
             serverPlayer.displayClientMessage(
                     Component.translatable("message.habi_role_port.vampire.invalid_target")
@@ -319,7 +319,7 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
                 || !game.isRunning()
                 || targetPlayer.level() != vampirePlayer.level()
                 || !GameUtils.isPlayerAliveAndSurvival(targetPlayer)
-                || PortComponents.SWALLOWED.get(targetPlayer).isSwallowed()) {
+                || PortComponents.isSwallowed(targetPlayer)) {
             vampirePlayer.displayClientMessage(
                     Component.translatable("message.habi_role_port.vampire.transformation_failed")
                             .withStyle(ChatFormatting.RED),

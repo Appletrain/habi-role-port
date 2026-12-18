@@ -115,7 +115,7 @@ public final class HabiRolePortVoicePlugin implements VoicechatPlugin {
                 boolean isTaotie = running && TaotieRole.INSTANCE != null && game.isRole(player, TaotieRole.INSTANCE);
                 UUID swallowedBy = null;
                 if (running) {
-                    SwallowedPlayerComponent swallowed = PortComponents.SWALLOWED.get(player);
+                    SwallowedPlayerComponent swallowed = PortComponents.SWALLOWED.peek(player);
                     if (swallowed != null && swallowed.isSwallowed()) {
                         swallowedBy = swallowed.getSwallowedBy();
                     }
