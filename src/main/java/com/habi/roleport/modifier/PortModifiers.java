@@ -1,5 +1,7 @@
 package com.habi.roleport.modifier;
 
+import io.wifi.starrailexpress.contract.economy.EconomyEvents.LedgerCategory;
+
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.BloodServantRole;
 import com.habi.roleport.role.catalog.DreamerRole;
@@ -251,7 +253,7 @@ public final class PortModifiers {
         SilencedPlayerTracker.silence(sp, fullSilenceTicks);
 
         try {
-            SREPlayerShopComponent.KEY.get(sp).setBalance(0);
+            SREPlayerShopComponent.KEY.get(sp).replaceBalance(0, LedgerCategory.MODIFIER_EFFECT);
         } catch (RuntimeException e) {
             HabiRolePort.LOGGER.warn("[concussion] failed to clear shop balance", e);
         }
@@ -411,7 +413,7 @@ public final class PortModifiers {
                     HabiRolePort.LOGGER.warn("[insurgent] failed to remove modifier on revive", e);
                 }
                 RoleUtils.changeRole(p, TMMRoles.KILLER);
-                SREPlayerShopComponent.KEY.get(p).setBalance(0);
+                SREPlayerShopComponent.KEY.get(p).replaceBalance(0, LedgerCategory.MODIFIER_EFFECT);
                 // 仅发放短管散弹枪，不发 BLACKOUT 商店即时触发占位物。
                 RoleUtils.giveOrDropItem(p, ModItems.SHORT_SHOTGUN.getDefaultInstance());
                 p.displayClientMessage(
