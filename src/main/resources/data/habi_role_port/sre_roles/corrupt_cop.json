@@ -1,0 +1,26 @@
+{
+  "faction": "starrailexpress:loose_end",
+  "spawn": {
+    "min_players": 10,
+    "max_count": 1
+  },
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": [
+        {
+          "item": "noellesroles:master_key_p",
+          "cost": 20
+        },
+        {
+          "item": "minecraft:iron_nugget",
+          "cost": 250
+        },
+        {
+          "item": "minecraft:barrier",
+          "cost": 0
+        }
+      ]
+    }
+  },
+  "state_slot": "habi_role_port:corrupt_cop"
+}

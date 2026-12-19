@@ -1,14 +1,14 @@
 package com.habi.roleport.role.component.moon_duel;
 
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
-import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
-import com.habitrain.core.api.role.v2.RoleKey;
-import com.habitrain.core.api.role.v2.state.RoleStateApi;
-import com.habitrain.core.api.role.v2.state.RoleStateClientApi;
-import com.habitrain.core.api.role.v2.state.RoleStateKey;
-import com.habitrain.core.api.role.v2.state.RoleStateSpec;
-import com.habitrain.core.api.role.v2.state.SyncPolicy;
-import com.habitrain.core.api.role.v2.state.StateScope;
+import com.habitrain.core.api.role.v3.RoleBindings;
+import com.habitrain.core.api.role.v3.RoleKey;
+import com.habitrain.core.api.role.v3.state.RoleStateApi;
+import com.habitrain.core.api.role.v3.state.RoleStateClientApi;
+import com.habitrain.core.api.role.v3.state.RoleStateKey;
+import com.habitrain.core.api.role.v3.state.RoleStateSpec;
+import com.habitrain.core.api.role.v3.state.SyncPolicy;
+import com.habitrain.core.api.role.v3.state.StateScope;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.BloodServantRole;
 import com.habi.roleport.role.catalog.VampireRole;
@@ -43,7 +43,7 @@ public final class MoonDuelWorldComponent {
     private static RoleStateKey<MoonDuelWorldComponent> serverKey;
     private static RoleStateKey<CompoundTag> viewKey;
 
-    public static void register(RoleExtensionRegistrar registrar) {
+    public static void register(RoleBindings registrar) {
         RoleKey role = RoleKey.of(VampireRole.ID);
         serverKey = registrar.state(RoleStateSpec.of(HabiRolePort.id("moon_duel"), MoonDuelWorldComponent.class)
                 .role(role).scope(StateScope.ROUND).build());

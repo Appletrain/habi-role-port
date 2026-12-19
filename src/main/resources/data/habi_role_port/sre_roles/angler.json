@@ -1,0 +1,27 @@
+{
+  "faction": "starrailexpress:civilian",
+  "spawn": {
+    "max_count": 1
+  },
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": [
+        {
+          "item": "minecraft:fishing_rod",
+          "cost": 110
+        },
+        {
+          "item": "minecraft:fishing_rod",
+          "cost": 220
+        },
+        {
+          "item": "minecraft:fishing_rod",
+          "cost": 330
+        }
+      ]
+    },
+    "starrailexpress:interaction_audit": {
+      "on_fishing_retrieve_handler": "habi_role_port:angler_retrieve"
+    }
+  }
+}

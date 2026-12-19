@@ -1,0 +1,37 @@
+{
+  "faction": "starrailexpress:killer",
+  "spawn": {
+    "max_count": 1
+  },
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": [
+        {
+          "item": "trainmurdermystery:knife",
+          "cost": 130
+        },
+        {
+          "item": "trainmurdermystery:crowbar",
+          "cost": 30
+        },
+        {
+          "item": "noellesroles:flash_grenade",
+          "cost": 50
+        },
+        {
+          "item": "trainmurdermystery:lockpick",
+          "cost": 75
+        },
+        {
+          "item": "trainmurdermystery:grenade",
+          "cost": 330
+        },
+        {
+          "item": "trainmurdermystery:blackout",
+          "cost": 200
+        }
+      ]
+    }
+  },
+  "state_slot": "habi_role_port:instant_killer"
+}

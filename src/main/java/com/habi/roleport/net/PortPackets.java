@@ -11,7 +11,7 @@ import com.habi.roleport.role.component.instant_killer.InstantKillerPlayerCompon
 import com.habi.roleport.role.component.silencer.SilencedPlayerTracker;
 import com.habi.roleport.role.component.silencer.SilencerPlayerComponent;
 import com.habi.roleport.role.event.PortTargetFinders;
-import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
+import com.habitrain.core.api.role.v3.SkillTargetGuardApi;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;

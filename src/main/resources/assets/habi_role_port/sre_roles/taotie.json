@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#8B4513"
+  },
+  "localization": {
+    "name_key": "role.habi_role_port.taotie.name",
+    "intro_key": "role.habi_role_port.taotie.intro",
+    "announcement_key": "announcement.sre.role.habi_role_port.taotie"
+  }
+}

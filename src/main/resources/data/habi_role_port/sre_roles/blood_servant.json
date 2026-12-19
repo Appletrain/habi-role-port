@@ -1,0 +1,21 @@
+{
+  "faction": "starrailexpress:loose_end",
+  "spawn": {
+    "max_count": 0
+  },
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": [
+        {
+          "item": "trainmurdermystery:knife",
+          "cost": 150
+        },
+        {
+          "item": "trainmurdermystery:lockpick",
+          "cost": 100
+        }
+      ]
+    }
+  },
+  "state_slot": "habi_role_port:blood_servant"
+}

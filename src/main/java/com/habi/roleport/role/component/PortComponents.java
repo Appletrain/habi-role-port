@@ -13,9 +13,9 @@ import com.habi.roleport.role.component.taotie.SwallowedPlayerComponent;
 import com.habi.roleport.role.component.taotie.TaotiePlayerComponent;
 import com.habi.roleport.role.component.vampire.VampirePlayerComponent;
 import com.habi.roleport.role.component.werewolf.WerewolfPlayerComponent;
-import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
-import com.habitrain.core.api.role.v2.RoleKey;
-import com.habitrain.core.api.role.v2.state.RoleStateSpec;
+import com.habitrain.core.api.role.v3.RoleBindings;
+import com.habitrain.core.api.role.v3.RoleKey;
+import com.habitrain.core.api.role.v3.state.RoleStateSpec;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.api.SparseRoleSlotKey;
 import java.util.List;
@@ -54,7 +54,7 @@ public final class PortComponents {
             SHADOW_GUARD, VAMPIRE, WEREWOLF, SILENCER, KIDNAPPER, INSTANT_KILLER,
             CORRUPT_COP, ANT_MAN, DREAMER, TAOTIE, SWALLOWED, BLOOD_SERVANT);
 
-    public static void register(RoleExtensionRegistrar registrar) {
+    public static void register(RoleBindings registrar) {
         for (var slot : SLOTS) {
             var owner = slot == SWALLOWED ? TAOTIE.getId() : slot.getId();
             registrar.state(RoleStateSpec.of(slot.getId(), slot.getComponentClass())

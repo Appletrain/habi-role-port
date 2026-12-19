@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#640000"
+  },
+  "localization": {
+    "name_key": "role.habi_role_port.blood_servant.name",
+    "intro_key": "role.habi_role_port.blood_servant.intro",
+    "announcement_key": "announcement.sre.role.habi_role_port.blood_servant"
+  }
+}

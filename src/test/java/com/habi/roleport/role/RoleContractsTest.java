@@ -98,15 +98,13 @@ class RoleContractsTest {
         assertTrue(roleSrc.contains("cantPickupItem") && roleSrc.contains("HANDCUFFS"),
                 "CorruptCopRole must block picking up handcuffs");
 
-        String mixinsJson = Files.readString(
-                Path.of("src/main/resources/habi_role_port.mixins.json"), StandardCharsets.UTF_8);
-        var mixins = JsonParser.parseString(mixinsJson).getAsJsonObject();
-        assertEquals(1, mixins.getAsJsonArray("mixins").size());
-        assertEquals("AnglerFishingMixin", mixins.getAsJsonArray("mixins").get(0).getAsString());
-        assertFalse(mixins.has("client"));
+        var angler = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/data/habi_role_port/sre_roles/angler.json"))).getAsJsonObject();
+        var audit = angler.getAsJsonObject("components").getAsJsonObject("starrailexpress:interaction_audit");
+        assertEquals("habi_role_port:angler_retrieve", audit.get("on_fishing_retrieve_handler").getAsString());
         String manifest = Files.readString(Path.of("src/main/resources/fabric.mod.json"));
         assertFalse(manifest.contains("cardinal-components"));
-        assertTrue(manifest.contains("habitrain:role_extensions"));
+        assertTrue(manifest.contains("sre:role_bootstrap"));
         String rules = Files.readString(Path.of("src/main/java/com/habi/roleport/role/PortRoleRules.java"));
         assertTrue(rules.contains("ALLOW_HANDCUFFS.register"));
         assertTrue(rules.contains("item == TMMItems.CROWBAR && active(player, CorruptCopRole.INSTANCE) ? 10 * 20"));
@@ -223,10 +221,10 @@ class RoleContractsTest {
                 "Angler pools must match v4.3.0 silver/golden tiers");
 
         // 4) 服务端权威本能透视与时刻状态同步注册校验
-        String mainInit = Files.readString(
-                Path.of("src/main/java/com/habi/roleport/HabiRolePort.java"), StandardCharsets.UTF_8);
-        assertTrue(mainInit.contains("PortInstinctVisibility.register()"),
-                "HabiRolePort must register server-side PortInstinctVisibility");
+        String serverBindings = Files.readString(
+                Path.of("src/main/java/com/habi/roleport/role/PortRoles.java"), StandardCharsets.UTF_8);
+        assertTrue(serverBindings.substring(serverBindings.indexOf("void onCommitted()"))
+                .contains("PortInstinctVisibility.register()"));
 
         // 5) P0 运行时守卫：初拥不使用 1.21.1 超高跳 JUMP 250，视线目标带 hasLineOfSight，胜利事件尊重起义军复活
         String vampireComp = Files.readString(

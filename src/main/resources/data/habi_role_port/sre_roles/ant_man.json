@@ -1,0 +1,29 @@
+{
+  "faction": "starrailexpress:civilian",
+  "spawn": {
+    "min_players": 8,
+    "max_count": 1
+  },
+  "skills": [
+    {
+      "slot": "primary_g",
+      "handler": "habi_role_port:ant_man_use",
+      "cooldown_ticks": 1800,
+      "initial_charges": -1,
+      "show_on_hud": true
+    },
+    {
+      "slot": "secondary_shift_g",
+      "handler": "habi_role_port:ant_man_toggle",
+      "cooldown_ticks": 0,
+      "initial_charges": -1,
+      "show_on_hud": false
+    }
+  ],
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": []
+    }
+  },
+  "state_slot": "habi_role_port:ant_man"
+}

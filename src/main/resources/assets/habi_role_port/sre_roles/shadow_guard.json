@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#2F4F4F"
+  },
+  "localization": {
+    "name_key": "role.habi_role_port.shadow_guard.name",
+    "intro_key": "role.habi_role_port.shadow_guard.intro",
+    "announcement_key": "announcement.sre.role.habi_role_port.shadow_guard"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#ADD8E6"
+  },
+  "localization": {
+    "name_key": "role.habi_role_port.dreamer.name",
+    "intro_key": "role.habi_role_port.dreamer.intro",
+    "announcement_key": "announcement.sre.role.habi_role_port.dreamer"
+  }
+}

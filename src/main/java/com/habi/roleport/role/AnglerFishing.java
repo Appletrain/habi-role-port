@@ -64,6 +64,10 @@ public final class AnglerFishing {
         return 1;
     }
 
+    static boolean restrictedRod(ItemStack rod) {
+        return getAnglerTier(rod) != null;
+    }
+
     private static String getAnglerTier(ItemStack rod) {
         CustomData data = rod.get(DataComponents.CUSTOM_DATA);
         if (data == null) {

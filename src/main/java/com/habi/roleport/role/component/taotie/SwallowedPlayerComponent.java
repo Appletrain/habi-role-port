@@ -5,7 +5,7 @@ import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.RoleComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
-import io.wifi.starrailexpress.compat.TrainVoicePlugin;
+import io.wifi.starrailexpress.api.role.RoleVoiceService;
 import io.wifi.starrailexpress.contract.match.RoundTime;
 import io.wifi.starrailexpress.game.GameUtils;
 import net.minecraft.core.HolderLookup;
@@ -111,9 +111,9 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
             serverPlayer.setGameMode(GameType.ADVENTURE);
             serverPlayer.setCamera(serverPlayer);
             try {
-                TrainVoicePlugin.resetPlayer(serverPlayer.getUUID());
+                RoleVoiceService.leaveSpectators(serverPlayer.getUUID());
             } catch (RuntimeException e) {
-                HabiRolePort.LOGGER.warn("[taotie] TrainVoicePlugin.resetPlayer failed on release", e);
+                HabiRolePort.LOGGER.warn("[taotie] RoleVoiceService.leaveSpectators failed on release", e);
             }
         }
     }

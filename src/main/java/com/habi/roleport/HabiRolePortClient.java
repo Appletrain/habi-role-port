@@ -9,14 +9,12 @@ import com.habi.roleport.client.VampireKillerVisionHandler;
 import com.habi.roleport.client.hud.KidnapperHud;
 import com.habi.roleport.client.hud.MoonDuelHudRenderer;
 import com.habi.roleport.client.hud.VampireHud;
-import com.habi.roleport.role.ForeignRoleCleanup;
-import net.fabricmc.api.ClientModInitializer;
+import io.wifi.starrailexpress.api.registry.RoleClientBootstrap;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 
-public final class HabiRolePortClient implements ClientModInitializer {
+public final class HabiRolePortClient implements RoleClientBootstrap {
     @Override
-    public void onInitializeClient() {
-        ForeignRoleCleanup.stripFromRegistry();
+    public void register(Context context) {
         PortClientAmbientSounds.register();
         PortClientSilence.register();
         PortRoleView.register();

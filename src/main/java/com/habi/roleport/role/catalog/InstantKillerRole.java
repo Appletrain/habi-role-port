@@ -1,7 +1,7 @@
 package com.habi.roleport.role.catalog;
 
 import com.habi.roleport.role.PortRoles;
-import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
+import com.habitrain.core.api.role.v3.RoleBindings;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.shop.PortShops;
@@ -33,7 +33,7 @@ public final class InstantKillerRole {
 
     private InstantKillerRole() {}
 
-    public static void register(RoleExtensionRegistrar registrar) {
+    public static void register(RoleBindings registrar) {
         INSTANCE = PortRoles.add(registrar, new NormalRole(
                 ID,
                 new Color(128, 0, 128).getRGB(),

@@ -13,19 +13,16 @@
     "main": [
       "com.habi.roleport.HabiRolePort"
     ],
-    "client": [
+    "sre:role_client_bootstrap": [
       "com.habi.roleport.HabiRolePortClient"
     ],
     "voicechat": [
       "com.habi.roleport.voice.HabiRolePortVoicePlugin"
     ],
-    "habitrain:role_extensions": [
+    "sre:role_bootstrap": [
       "com.habi.roleport.role.PortRoles"
     ]
   },
-  "mixins": [
-    "habi_role_port.mixins.json"
-  ],
   "depends": {
     "minecraft": "~1.21.1",
     "fabricloader": ">=0.16.0",

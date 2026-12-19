@@ -1,0 +1,12 @@
+{
+  "faction": "starrailexpress:civilian",
+  "spawn": {
+    "max_count": 1
+  },
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": []
+    }
+  },
+  "state_slot": "habi_role_port:shadow_guard"
+}

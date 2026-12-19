@@ -1,7 +1,7 @@
 package com.habi.roleport.role.catalog;
 
 import com.habi.roleport.role.PortRoles;
-import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
+import com.habitrain.core.api.role.v3.RoleBindings;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.werewolf.WerewolfPlayerComponent;
@@ -20,7 +20,7 @@ public final class WerewolfRole {
 
     private WerewolfRole() {}
 
-    public static void register(RoleExtensionRegistrar registrar) {
+    public static void register(RoleBindings registrar) {
         INSTANCE = PortRoles.add(registrar, new NormalRole(
                         ID,
                         new Color(139, 69, 19).getRGB(),
@@ -41,6 +41,6 @@ public final class WerewolfRole {
                 .setComponentKey(PortComponents.WEREWOLF)
                 .setCanSeeCoin(true)
                 .setCanPickUpRevolver(false)
-                .setDefaultMax(1));
+                .setDefaultMax(0));
     }
 }

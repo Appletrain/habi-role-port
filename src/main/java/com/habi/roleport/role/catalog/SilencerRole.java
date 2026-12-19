@@ -1,7 +1,7 @@
 package com.habi.roleport.role.catalog;
 
 import com.habi.roleport.role.PortRoles;
-import com.habitrain.core.api.role.v2.RoleExtensionRegistrar;
+import com.habitrain.core.api.role.v3.RoleBindings;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
 import io.wifi.starrailexpress.api.NormalRole;
@@ -20,7 +20,7 @@ public final class SilencerRole {
 
     private SilencerRole() {}
 
-    public static void register(RoleExtensionRegistrar registrar) {
+    public static void register(RoleBindings registrar) {
         INSTANCE = PortRoles.add(registrar, new NormalRole(
                 ID,
                 new Color(75, 0, 130).getRGB(),

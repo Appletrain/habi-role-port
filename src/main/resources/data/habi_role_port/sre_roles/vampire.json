@@ -1,0 +1,22 @@
+{
+  "faction": "starrailexpress:loose_end",
+  "spawn": {
+    "min_players": 15,
+    "max_count": 1
+  },
+  "skills": [
+    {
+      "slot": "primary_g",
+      "handler": "habi_role_port:vampire_embrace",
+      "cooldown_ticks": 1200,
+      "initial_charges": -1,
+      "show_on_hud": true
+    }
+  ],
+  "components": {
+    "starrailexpress:shop_catalog": {
+      "entries": []
+    }
+  },
+  "state_slot": "habi_role_port:vampire"
+}

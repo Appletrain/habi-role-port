@@ -1,6 +1,6 @@
 package com.habi.roleport.role.event;
 
-import com.habitrain.core.api.role.v2.SkillTargetGuardApi;
+import com.habitrain.core.api.role.v3.SkillTargetGuardApi;
 import io.wifi.starrailexpress.event.AllowPlayerMarked;
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import net.minecraft.server.level.ServerLevel;

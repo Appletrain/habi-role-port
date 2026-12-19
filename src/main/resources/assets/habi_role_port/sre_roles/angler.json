@@ -1,0 +1,10 @@
+{
+  "theme": {
+    "primary_color": "#87CEFA"
+  },
+  "localization": {
+    "name_key": "role.habi_role_port.angler.name",
+    "intro_key": "role.habi_role_port.angler.intro",
+    "announcement_key": "announcement.sre.role.habi_role_port.angler"
+  }
+}

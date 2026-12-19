@@ -50,9 +50,17 @@ class ResourceAndTranslationTest {
     }
 
     @Test
-    void mixinsAndModJsonMeetProductionRequirements() throws IOException {
-        JsonObject mixins = readJson(Path.of("src/main/resources/habi_role_port.mixins.json"));
-        assertEquals(1, mixins.getAsJsonObject("injectors").get("defaultRequire").getAsInt());
+    void roleBootstrapIsTheOnlyRoleEntrypoint() throws IOException {
+        JsonObject manifest = readJson(Path.of("src/main/resources/fabric.mod.json"));
+        assertFalse(manifest.has("mixins"));
+        var entrypoints = manifest.getAsJsonObject("entrypoints");
+        assertEquals(java.util.Set.of("sre:role_bootstrap", "sre:role_client_bootstrap"),
+                entrypoints.keySet().stream().filter(key -> key.contains("role"))
+                        .collect(java.util.stream.Collectors.toSet()));
+        assertEquals(1, entrypoints.getAsJsonArray("sre:role_bootstrap").size());
+        assertEquals("com.habi.roleport.HabiRolePortClient",
+                entrypoints.getAsJsonArray("sre:role_client_bootstrap").get(0).getAsString());
+        assertFalse(Files.exists(Path.of("src/main/resources/habi_role_port.mixins.json")));
 
         String modJsonText = Files.readString(Path.of("src/main/resources/fabric.mod.json"), StandardCharsets.UTF_8);
         assertFalse(modJsonText.contains("HabiRolePortV2"));
