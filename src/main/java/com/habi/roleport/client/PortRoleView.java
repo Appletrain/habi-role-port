@@ -42,6 +42,8 @@ public final class PortRoleView {
         RoleViewEvents.BLOCK_SCREEN.register(screen -> !PortClientScreens.isAllowedSystemScreen(screen)
                 && locked(Minecraft.getInstance().player));
         HudVisibilityGate.register(layer -> layer == HudVisibilityGate.Layer.CHAT && locked(Minecraft.getInstance().player));
+        HudVisibilityGate.register(layer -> layer == HudVisibilityGate.Layer.INSTINCT
+                && Minecraft.getInstance().player != null && PortComponents.isSwallowed(Minecraft.getInstance().player));
         HudRenderCallback.EVENT.register(SedativeOverlay::render);
         OnRenderRoleName.RENDER_ALL.register((player, graphics, delta, font) ->
                 PortComponents.isSwallowed(player) ? TrueFalseResult.FALSE : TrueFalseResult.PASS);

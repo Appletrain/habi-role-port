@@ -23,9 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class PortInstinctVisibility {
     private static final int DUEL_WHITE = 0xFFFFFFFF;
-    private static final int WEREWOLF_MARK_BROWN = 0xFF8B4513;
     private static final int WEREWOLF_SENSE_RED = 0xFFFF0000;
-    private static final int SILENCER_MARK_BLUE = 0xFF3399FF;
     private static final int MASTER_CRIMSON = 0xFFFF0000;
     private static boolean registered;
 
@@ -49,35 +47,39 @@ public final class PortInstinctVisibility {
             return InstinctOverride.pass();
         }
 
+        // Explicit skill marks have their own colors in PortRoleView and are independent of ordinary instinct.
+        if (viewerRole == SilencerRole.INSTANCE) {
+            var silencer = PortComponents.SILENCER.peek(viewer);
+            if (silencer != null && target.getUUID().equals(silencer.getMarkedTargetUuid())) {
+                return InstinctOverride.allow();
+            }
+        }
+        WerewolfPlayerComponent werewolf = viewerRole == WerewolfRole.INSTANCE
+                ? PortComponents.WEREWOLF.peek(viewer) : null;
+        if (werewolf != null && target.getUUID().equals(werewolf.getMarkedTarget())) {
+            return InstinctOverride.allow();
+        }
+
         if (VampireRole.INSTANCE != null && targetRole.identifier().equals(VampireRole.INSTANCE.identifier())) {
             MoonDuelWorldComponent duel = MoonDuelWorldComponent.get(level);
             if (duel != null && duel.isDuelist(target.getUUID())) {
                 return InstinctOverride.color(DUEL_WHITE);
             }
-            if (viewerRole == VampireRole.INSTANCE
-                    && PortComponents.VAMPIRE.get(viewer).hasInstinctVision()) {
-                return InstinctOverride.allow();
+            if (viewerRole == VampireRole.INSTANCE) {
+                var vampire = PortComponents.VAMPIRE.peek(viewer);
+                if (vampire != null && vampire.hasInstinctVision()) return InstinctOverride.allow();
             }
-            if (BloodServantRole.INSTANCE != null
-                    && viewerRole == BloodServantRole.INSTANCE
-                    && target.getUUID().equals(PortComponents.BLOOD_SERVANT.get(viewer).getMasterUuid())) {
-                return InstinctOverride.color(MASTER_CRIMSON);
-            }
-            if (CorruptCopRole.INSTANCE != null
-                    && viewerRole == CorruptCopRole.INSTANCE
-                    && PortComponents.CORRUPT_COP.get(viewer).hasInstinctVision()) {
-                return InstinctOverride.allow();
-            }
-            if (SilencerRole.INSTANCE != null
-                    && viewerRole == SilencerRole.INSTANCE
-                    && target.getUUID().equals(PortComponents.SILENCER.get(viewer).getMarkedTargetUuid())) {
-                return InstinctOverride.color(SILENCER_MARK_BLUE);
-            }
-            if (WerewolfRole.INSTANCE != null && viewerRole == WerewolfRole.INSTANCE) {
-                WerewolfPlayerComponent werewolf = PortComponents.WEREWOLF.get(viewer);
-                if (target.getUUID().equals(werewolf.getMarkedTarget())) {
-                    return InstinctOverride.color(WEREWOLF_MARK_BROWN);
+            if (viewerRole == BloodServantRole.INSTANCE) {
+                var servant = PortComponents.BLOOD_SERVANT.peek(viewer);
+                if (servant != null && target.getUUID().equals(servant.getMasterUuid())) {
+                    return InstinctOverride.color(MASTER_CRIMSON);
                 }
+            }
+            if (viewerRole == CorruptCopRole.INSTANCE) {
+                var cop = PortComponents.CORRUPT_COP.peek(viewer);
+                if (cop != null && cop.hasInstinctVision()) return InstinctOverride.allow();
+            }
+            if (werewolf != null) {
                 if (werewolf.hasEnhancedPerception()
                         && viewer.distanceTo(target) <= WerewolfPlayerComponent.VAMPIRE_DETECT_RANGE) {
                     return InstinctOverride.color(WEREWOLF_SENSE_RED);
@@ -86,8 +88,7 @@ public final class PortInstinctVisibility {
             return InstinctOverride.hide();
         }
 
-        if (WerewolfRole.INSTANCE != null && viewerRole == WerewolfRole.INSTANCE) {
-            WerewolfPlayerComponent werewolf = PortComponents.WEREWOLF.get(viewer);
+        if (werewolf != null) {
             if (werewolf.hasEnhancedPerception()
                     && viewer.distanceTo(target) <= WerewolfPlayerComponent.VAMPIRE_DETECT_RANGE
                     && !targetRole.isInnocent()

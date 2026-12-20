@@ -276,7 +276,7 @@ public final class PortShops {
         };
     }
 
-    public static final int CORRUPT_COP_SUPPRESSOR_PRICE = 250;
+    public static final int CORRUPT_COP_SUPPRESSOR_PRICE = 150;
 
     public static List<ShopEntry> corruptCop() {
         return List.of(

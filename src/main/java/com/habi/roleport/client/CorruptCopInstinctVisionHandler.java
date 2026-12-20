@@ -3,11 +3,6 @@ package com.habi.roleport.client;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.catalog.CorruptCopRole;
 import com.habi.roleport.role.component.PortComponents;
-import com.habi.roleport.role.component.corrupt_cop.CorruptCopPlayerComponent;
-import io.wifi.starrailexpress.event.client.CommonInstinctEvents;
-import io.wifi.starrailexpress.util.TrueFalseAndCustomResult;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
 
 /** 黑警时刻杀手透视处理器。 */
 public final class CorruptCopInstinctVisionHandler {
@@ -20,21 +15,12 @@ public final class CorruptCopInstinctVisionHandler {
         if (registered) {
             return;
         }
-        CommonInstinctEvents.ALIVE_COMMON_AFTER_EVENT.register(CorruptCopInstinctVisionHandler::handleVision);
+        PortInstinctVisionSupport.register(() -> CorruptCopRole.INSTANCE, viewer -> {
+            var state = PortComponents.CORRUPT_COP.peek(viewer);
+            return state != null && state.hasInstinctVision();
+        }, CORRUPT_COP_VISION_COLOR);
         HabiRolePort.LOGGER.info("[habi_role_port] CorruptCop instinct vision handler registered");
         registered = true;
     }
 
-    private static TrueFalseAndCustomResult<Integer> handleVision(
-            Player self, Entity target, boolean isInstinctEnabled) {
-        return PortInstinctVisionSupport.tryHighlight(
-                self,
-                target,
-                CorruptCopRole.INSTANCE,
-                viewer -> {
-                    CorruptCopPlayerComponent comp = PortComponents.CORRUPT_COP.get(viewer);
-                    return comp != null && comp.hasInstinctVision();
-                },
-                CORRUPT_COP_VISION_COLOR);
-    }
 }

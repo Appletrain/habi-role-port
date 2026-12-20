@@ -21,9 +21,25 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 角色核心玩法与数值契约测试（门禁 2）：
- * 锁定黑警（250 金常驻可开关消音器 + 全链路禁手铐）与饕餮（仅消化 +60s、零刀杀/语音组死代码）的关键不变量。
+ * 锁定黑警（150 金常驻可开关消音器 + 全链路禁手铐）与饕餮（仅消化 +60s、零刀杀/语音组死代码）的关键不变量。
  */
 class RoleContractsTest {
+
+    @Test
+    void temporaryInstinctChecksOwnerAndUnlockBeforeGrantingLightOrOutlines() throws IOException {
+        Path root = Path.of("src/main/java/com/habi/roleport");
+        String support = Files.readString(root.resolve("client/PortInstinctVisionSupport.java"));
+        assertTrue(support.contains("RoleViewEvents.GRANT_INSTINCT.register(grant)"));
+        assertTrue(support.contains("game.isRole(self, required)") && support.contains("PlayerParticipation.isActive(self)"));
+        assertTrue(support.contains("!PortComponents.isSwallowed(self)") && support.contains("hasVision.test(self)"));
+        assertTrue(support.contains("!enabled") && support.contains("!grant.active(self)"));
+        for (String handler : List.of("CorruptCopInstinctVisionHandler", "VampireKillerVisionHandler")) {
+            String source = Files.readString(root.resolve("client/" + handler + ".java"));
+            assertTrue(source.contains(".peek(viewer)") && source.contains("state.hasInstinctVision()"));
+        }
+        assertTrue(Files.readString(root.resolve("role/catalog/BloodServantRole.java"))
+                .contains(".setCanUseInstinctAndNightVision(true)"));
+    }
 
     @Test
     void taotieAddsSixtySecondsStrictlyOnDigestionOnly() {
@@ -41,7 +57,7 @@ class RoleContractsTest {
 
     @Test
     void corruptCopSuppressorIsPermanentToggleWithoutShotConsumption() {
-        assertEquals(250, PortShops.CORRUPT_COP_SUPPRESSOR_PRICE);
+        assertEquals(150, PortShops.CORRUPT_COP_SUPPRESSOR_PRICE);
 
         CorruptCopPlayerComponent comp = new CorruptCopPlayerComponent(null);
         assertFalse(comp.isSuppressorOwned());
@@ -159,7 +175,7 @@ class RoleContractsTest {
                             || taotieInfo.toLowerCase().contains("knife"),
                     langFile + " Taotie intro must not state stale +30s or knife-kill bonus");
             String corruptCopInfo = json.get("info.screen.roleid.corrupt_cop").getAsString();
-            assertTrue(corruptCopInfo.contains("250"), langFile + " Corrupt Cop intro must state 250g suppressor");
+            assertTrue(corruptCopInfo.contains("150"), langFile + " Corrupt Cop intro must state 150g suppressor");
         }
     }
 
@@ -205,6 +221,16 @@ class RoleContractsTest {
                 Path.of("src/main/java/com/habi/roleport/role/shop/PortShops.java"), StandardCharsets.UTF_8);
         assertTrue(shops.contains("healingReagent()") && shops.contains("item.habi_role_port.healing_reagent"),
                 "Dreamer shop must include 200g healing reagent");
+
+        String drink = Files.readString(Path.of(
+                "src/main/java/com/habi/roleport/role/event/DreamerEventHandler.java"));
+        drink = drink.substring(drink.indexOf("private static void registerClearMindedPotion"));
+        assertTrue(drink.contains("InteractionResultHolder.success(stack)"));
+        assertTrue(drink.indexOf("world.isClientSide") < drink.indexOf("game.isRunning()"));
+        assertTrue(drink.contains("RoleChangeApi.instance().transform("));
+        assertTrue(drink.contains("!result.success()"));
+        assertTrue(drink.indexOf("!result.success()") < drink.indexOf("stack.shrink(1)"));
+        assertFalse(drink.contains("inventory.setItem") || drink.contains("clearContent()"));
 
         // 3) 钓鱼佬：需等待鱼咬钩（nibble > 0）；木竿为 7 项纯辅助池，银竿含真刀/消防斧，金竿含短管霰弹枪
         String fishing = Files.readString(

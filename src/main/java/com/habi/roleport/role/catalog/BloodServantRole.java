@@ -39,7 +39,7 @@ public final class BloodServantRole {
                 .setCanSeeCoin(true)
                 .setCanPickUpRevolver(false)
                 .setNeutrals(true)
-                .setCanUseInstinct(true)
+                .setCanUseInstinctAndNightVision(true)
                 // 仅由德古拉初拥生成，禁止随机池与其他角色随机到
                 .setDefaultMax(0)
                 .setCanBeRandomedByOtherRoles(false));

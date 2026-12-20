@@ -1,6 +1,10 @@
 package com.habi.roleport.role.event;
 
 import com.habi.roleport.HabiRolePort;
+import com.habitrain.core.api.role.v3.RoleChangeApi;
+import com.habitrain.core.api.role.v3.RoleChangeCause;
+import com.habitrain.core.api.role.v3.RoleKey;
+import org.agmas.noellesroles.init.RoleInitialItems;
 import com.habi.roleport.role.catalog.DreamerRole;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.dreamer.DreamerPlayerComponent;
@@ -109,6 +113,9 @@ public final class DreamerEventHandler {
             if (!PortShops.isClearMindedPotion(stack)) {
                 return InteractionResultHolder.pass(stack);
             }
+            // Fabric sends the use packet only for SUCCESS on the client.
+            if (world.isClientSide) return InteractionResultHolder.success(stack);
+            if (!(player instanceof ServerPlayer sp)) return InteractionResultHolder.fail(stack);
             SREGameWorldComponent game = SREGameWorldComponent.KEY.get(world);
             if (game == null
                     || !game.isRunning()
@@ -117,32 +124,23 @@ public final class DreamerEventHandler {
                     || player.hasEffect(ModEffects.SAFE_TIME)) {
                 return InteractionResultHolder.fail(stack);
             }
-            if (game.isRole(player, DreamerRole.INSTANCE)) {
-                if (!world.isClientSide && player instanceof ServerPlayer sp) {
-                    sp.displayClientMessage(
-                            Component.translatable("message.habi_role_port.dreamer.cannot_use_clear_minded")
-                                    .withStyle(ChatFormatting.RED),
-                            true);
+            var previous = game.getRole(sp);
+            if (previous == null) return InteractionResultHolder.fail(stack);
+            if (!game.isRole(sp, DreamerRole.INSTANCE)) {
+                try {
+                    var result = RoleChangeApi.instance().transform(
+                            sp, RoleKey.of(DreamerRole.ID), RoleChangeCause.CONVERSION);
+                    if (!result.success()) return InteractionResultHolder.fail(stack);
+                } catch (RuntimeException failure) {
+                    HabiRolePort.LOGGER.error("[dreamer] clear-minded potion role change failed", failure);
+                    return InteractionResultHolder.fail(stack);
                 }
-                return InteractionResultHolder.fail(stack);
-            }
-            if (world.isClientSide || !(player instanceof ServerPlayer sp)) {
-                // 客户端返回 consume 以匹配服务端行为，避免无效播放饮用动画。
-                return InteractionResultHolder.consume(stack);
+                RoleInitialItems.reclaimInitialItems(sp, previous);
             }
 
-            try {
-                RoleUtils.changeRole(sp, DreamerRole.INSTANCE);
-            } catch (RuntimeException t) {
-                HabiRolePort.LOGGER.error("[dreamer] clear-minded potion role change failed", t);
-                return InteractionResultHolder.fail(stack);
-            }
-
-            var inventory = sp.getInventory();
-            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
-                inventory.setItem(slot, ItemStack.EMPTY);
-            }
-            inventory.setChanged();
+            // A role hook may change the held slot. Consume only the original bottle.
+            stack.shrink(1);
+            sp.getInventory().setChanged();
             sp.containerMenu.broadcastChanges();
             sp.displayClientMessage(
                     Component.translatable("message.habi_role_port.dreamer.clear_minded_used")
