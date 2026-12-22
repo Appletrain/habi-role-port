@@ -232,19 +232,71 @@ class RoleContractsTest {
         assertTrue(drink.indexOf("!result.success()") < drink.indexOf("stack.shrink(1)"));
         assertFalse(drink.contains("inventory.setItem") || drink.contains("clearContent()"));
 
-        // 3) 钓鱼佬：需等待鱼咬钩（nibble > 0）；木竿为 7 项纯辅助池，银竿含真刀/消防斧，金竿含短管霰弹枪
+        // 3) 钓鱼佬：需等待鱼咬钩（nibble > 0）；验证最新木(15)/银(10)/金(6)三档全部 31 项奖池契约
         String fishing = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/role/AnglerFishing.java"), StandardCharsets.UTF_8);
         assertTrue(fishing.contains("nibble <= 0"),
                 "AnglerFishing must require vanilla nibble > 0 fish bite before awarding loot");
-        assertFalse(fishing.contains("BUCKET_OF_H2SO4"), "Wooden rod must not drop sulfuric acid bucket");
-        int defaultIdx = fishing.indexOf("default -> pick(");
-        assertTrue(defaultIdx > 0);
-        String woodenPool = fishing.substring(defaultIdx);
-        assertFalse(woodenPool.contains("freshKnife") || woodenPool.contains("FIRE_AXE"),
-                "Wooden rod pool must remain utility-only per v4.3.0");
-        assertTrue(fishing.contains("SHORT_SHOTGUN") && fishing.contains("DIVING_HELMET"),
-                "Angler pools must match v4.3.0 silver/golden tiers");
+        int woodenIdx = fishing.indexOf("WOODEN_POOL = List.of(");
+        int silverIdx = fishing.indexOf("SILVER_POOL = List.of(");
+        int goldenIdx = fishing.indexOf("GOLDEN_POOL = List.of(");
+        int ctorIdx = fishing.indexOf("private AnglerFishing()");
+        assertTrue(woodenIdx > 0 && silverIdx > woodenIdx && goldenIdx > silverIdx && ctorIdx > goldenIdx);
+        String woodenPool = fishing.substring(woodenIdx, silverIdx);
+        String silverPool = fishing.substring(silverIdx, goldenIdx);
+        String goldenPool = fishing.substring(goldenIdx, ctorIdx);
+        List<String> expectedWooden = List.of(
+                "ModItems.NIGHT_VISION_GLASSES",
+                "byId(\"noellesroles\", \"sp_knife\")",
+                "ModItems.FIRE_AXE",
+                "TMMItems.IRON_DOOR_KEY",
+                "ModItems.MASTER_KEY_P",
+                "byId(\"starrailexpress\", \"drawing_board\")",
+                "byId(\"noellesroles\", \"noell_paperclip\")",
+                "TMMItems.CROWBAR",
+                "ModItems.BOXING_GLOVE",
+                "ModItems.LOCK_ITEM",
+                "ModItems.REINFORCEMENT",
+                "ModItems.HEDINGHONG",
+                "ModItems.ROPE",
+                "ModItems.PASSBOOK",
+                "byId(\"noellesroles\", \"problem_set\")");
+        List<String> expectedSilver = List.of(
+                "TMMItems.LOCKPICK",
+                "ModItems.WREATH",
+                "ModItems.SHORT_SHOTGUN",
+                "TMMItems.DEFENSE_VIAL",
+                "byId(\"noellesroles\", \"mini_bagualu\")",
+                "ModItems.DIVING_BOOTS",
+                "byId(\"noellesroles\", \"danmuku\")",
+                "byId(\"noellesroles\", \"delivery_box\")",
+                "PortKnives::freshKnife",
+                "byId(\"noellesroles\", \"bucket_of_h2so4\")");
+        List<String> expectedGolden = List.of(
+                "byId(\"noellesroles\", \"scarlet_perception_sword\")",
+                "ModItems.NINJA_KNIFE",
+                "byId(\"noellesroles\", \"throwing_axe\")",
+                "TMMItems.NUNCHUCK",
+                "TMMItems.REVOLVER",
+                "byId(\"noellesroles\", \"hallucination_bottle\")");
+        assertEquals(15, expectedWooden.size());
+        assertEquals(10, expectedSilver.size());
+        assertEquals(6, expectedGolden.size());
+        for (String token : expectedWooden) {
+            assertTrue(woodenPool.contains(token), "Wooden rod pool missing " + token);
+        }
+        for (String token : expectedSilver) {
+            assertTrue(silverPool.contains(token), "Silver rod pool missing " + token);
+        }
+        for (String token : expectedGolden) {
+            assertTrue(goldenPool.contains(token), "Golden rod pool missing " + token);
+        }
+        assertEquals(15, woodenPool.lines().filter(l -> l.contains("() -> ") || l.contains("byId(") || l.contains("PortKnives::")).count(),
+                "Wooden rod pool must have exactly 15 entries");
+        assertEquals(10, silverPool.lines().filter(l -> l.contains("() -> ") || l.contains("byId(") || l.contains("PortKnives::")).count(),
+                "Silver rod pool must have exactly 10 entries");
+        assertEquals(6, goldenPool.lines().filter(l -> l.contains("() -> ") || l.contains("byId(") || l.contains("PortKnives::")).count(),
+                "Golden rod pool must have exactly 6 entries");
 
         // 4) 服务端权威本能透视与时刻状态同步注册校验
         String serverBindings = Files.readString(
