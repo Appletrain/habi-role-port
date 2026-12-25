@@ -332,9 +332,43 @@ public class VampirePlayerComponent implements RoleComponent, ServerTickingCompo
             return;
         }
 
+        var inv = targetPlayer.getInventory();
+        java.util.List<net.minecraft.world.item.ItemStack> invBackup = new java.util.ArrayList<>(inv.getContainerSize());
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            invBackup.add(inv.getItem(i).copy());
+        }
+        net.minecraft.world.item.ItemStack carriedBackup = targetPlayer.containerMenu != null
+                ? targetPlayer.containerMenu.getCarried().copy()
+                : net.minecraft.world.item.ItemStack.EMPTY;
+        inv.clearContent();
+        if (targetPlayer.containerMenu != null) {
+            targetPlayer.containerMenu.setCarried(net.minecraft.world.item.ItemStack.EMPTY);
+        }
+
         RoleUtils.changeRole(targetPlayer, BloodServantRole.INSTANCE);
-        targetPlayer.getInventory().clearContent();
-        PortKnives.giveFreshKnife(targetPlayer);
+        if (!game.isRole(targetPlayer, BloodServantRole.INSTANCE)) {
+            int size = Math.min(inv.getContainerSize(), invBackup.size());
+            for (int i = 0; i < size; i++) {
+                inv.setItem(i, invBackup.get(i));
+            }
+            if (targetPlayer.containerMenu != null) {
+                targetPlayer.containerMenu.setCarried(carriedBackup);
+            }
+            inv.setChanged();
+            if (targetPlayer.containerMenu != null) {
+                targetPlayer.containerMenu.broadcastChanges();
+            }
+            vampirePlayer.displayClientMessage(
+                    Component.translatable("message.habi_role_port.vampire.transformation_failed")
+                            .withStyle(ChatFormatting.RED),
+                    true);
+            clearTargetEmbraceState(targetPlayer);
+            targetPlayerUUID = null;
+            return;
+        }
+        if (!io.wifi.starrailexpress.util.SREItemUtils.hasItem(targetPlayer, io.wifi.starrailexpress.index.TMMItems.KNIFE)) {
+            PortKnives.giveFreshKnife(targetPlayer);
+        }
 
         BloodServantPlayerComponent bsc = PortComponents.BLOOD_SERVANT.get(targetPlayer);
         if (bsc != null) {
