@@ -438,4 +438,43 @@ class RoleContractsTest {
         assertTrue(lifecycle.contains("SwallowedPlayerComponent.clearAllSwallowedTracking()")
                 && lifecycle.contains("SwallowedPlayerComponent.clearSwallowedTracking("));
     }
+
+    @Test
+    void kidnapperRescueRequiresKillActionAndExemptsRevolverDrop() throws IOException {
+        Path root = Path.of("src/main/java/com/habi/roleport");
+        String handler = Files.readString(root.resolve("role/event/KidnapperEventHandler.java"), StandardCharsets.UTF_8);
+        String codeOnly = handler
+                .replaceAll("(?s)/\\*.*?\\*/", "")
+                .replaceAll("//.*", "");
+        assertFalse(codeOnly.contains("ServerLivingEntityEvents") || codeOnly.contains("ALLOW_DAMAGE"),
+                "KidnapperEventHandler must not rescue hostages on non-lethal ALLOW_DAMAGE left-click hits");
+        assertTrue(codeOnly.contains("OnShieldBroken.EVENT.register"),
+                "KidnapperEventHandler must rescue hostages when a non-killer lethal attack breaks the kidnapper's shield");
+        assertTrue(codeOnly.contains("AfterShieldAllowPlayerDeathWithKiller.EVENT.register"),
+                "KidnapperEventHandler must rescue hostages on unshielded/shield-piercing kill attacks against the kidnapper");
+        assertTrue(codeOnly.contains("AllowShootRevolverDrop.EVENT.register")
+                        && codeOnly.contains("isUnderSedativeEffect()")
+                        && codeOnly.contains("TrueFalseResult.FALSE"),
+                "KidnapperEventHandler must exempt non-killer gun rescues hitting a sedated hostage from revolver drop");
+
+        int rescueMethodIdx = codeOnly.indexOf("private static void rescueHostagesFromKidnapper(");
+        assertTrue(rescueMethodIdx > 0);
+        String rescueMethod = codeOnly.substring(rescueMethodIdx);
+        assertTrue(rescueMethod.indexOf("consumeTemporaryShieldOnExternalBreak()") > 0
+                        && rescueMethod.indexOf("consumeTemporaryShieldOnExternalBreak()") < rescueMethod.indexOf("rescueBy(attacker)"),
+                "External shield-break rescue must clear temporary shield state before rescueBy to prevent double armor subtraction");
+
+        // 无玩家对象时验证同步 NBT 恢复的临时护盾状态可被 consumeTemporaryShieldOnExternalBreak 安全清零
+        com.habi.roleport.role.component.kidnapper.KidnapperPlayerComponent comp =
+                new com.habi.roleport.role.component.kidnapper.KidnapperPlayerComponent(null);
+        CompoundTag shieldTag = new CompoundTag();
+        shieldTag.putBoolean("HasShield", true);
+        shieldTag.putInt("ShieldTicks", 1200);
+        comp.readFromSyncNbt(shieldTag, null);
+        assertTrue(comp.hasTemporaryShield());
+        assertEquals(60, comp.getShieldRemainingSeconds());
+        comp.consumeTemporaryShieldOnExternalBreak();
+        assertFalse(comp.hasTemporaryShield());
+        assertEquals(0, comp.getShieldRemainingSeconds());
+    }
 }

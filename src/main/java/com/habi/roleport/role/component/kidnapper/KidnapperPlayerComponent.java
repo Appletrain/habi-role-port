@@ -44,14 +44,16 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
     /** 其他阵营解救人质时收取的最高救人费。 */
     public static final int RESCUE_FEE = 80;
 
-    private static final List<Holder<MobEffect>> SEDATIVE_EFFECTS = List.of(
-            ModEffects.BLACK_MONITOR,
-            ModEffects.MOVE_BANED,
-            ModEffects.TURN_BANED,
-            ModEffects.USED_BANED,
-            ModEffects.INVENTORY_BANED,
-            ModEffects.SKILL_BANED,
-            ModEffects.NO_COLLIDE);
+    private static final class SedativeEffectsHolder {
+        private static final List<Holder<MobEffect>> VALUES = List.of(
+                ModEffects.BLACK_MONITOR,
+                ModEffects.MOVE_BANED,
+                ModEffects.TURN_BANED,
+                ModEffects.USED_BANED,
+                ModEffects.INVENTORY_BANED,
+                ModEffects.SKILL_BANED,
+                ModEffects.NO_COLLIDE);
+    }
 
     private final Player player;
     private int sedativeCooldown = 0;
@@ -253,11 +255,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
         if (subtractOwnLayer) {
             removeSingleShieldLayer(kidnapper);
         } else {
-            // 临时护盾被伤害打掉后，必须清空遗留的 timedArmorTicks，否则 SREArmorPlayerComponent 在倒计时归 0 时会把永久护甲一并归零
-            SREArmorPlayerComponent armorComp = SREArmorPlayerComponent.KEY.get(kidnapper);
-            if (armorComp != null && armorComp.timedArmorTicks > 0) {
-                armorComp.setTimedArmor(armorComp.getArmor(), 0);
-            }
+            clearRemainingTimedArmorTicks(kidnapper);
         }
         grantedTimedLayers = 0;
         grantedArmorBaseline = 0;
@@ -297,6 +295,15 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
         // 归零 timedArmorTicks，防止 2 tick 后 SREArmorPlayerComponent.serverTick() 将剩余永久护甲清零
         armorComp.setTimedArmor(remaining, 0);
         grantedTimedLayers = 0;
+    }
+
+    private void clearRemainingTimedArmorTicks(ServerPlayer serverPlayer) {
+        // 临时护盾被外部击杀行为打掉后，必须清空遗留的 timedArmorTicks，
+        // 否则 SREArmorPlayerComponent 在倒计时归 0 时会把剩余永久护甲一并归零。
+        SREArmorPlayerComponent armorComp = SREArmorPlayerComponent.KEY.get(serverPlayer);
+        if (armorComp != null && armorComp.timedArmorTicks > 0) {
+            armorComp.setTimedArmor(armorComp.getArmor(), 0);
+        }
     }
 
     @Override
@@ -529,7 +536,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        for (Holder<MobEffect> effect : SEDATIVE_EFFECTS) {
+        for (Holder<MobEffect> effect : SedativeEffectsHolder.VALUES) {
             serverPlayer.addEffect(new MobEffectInstance(effect, 10, 0, false, false, false));
         }
     }
@@ -556,7 +563,7 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
         kidnapZ = 0.0;
 
         if (player instanceof ServerPlayer serverPlayer) {
-            for (Holder<MobEffect> effect : SEDATIVE_EFFECTS) {
+            for (Holder<MobEffect> effect : SedativeEffectsHolder.VALUES) {
                 serverPlayer.removeEffect(effect);
             }
             serverPlayer.setDeltaMovement(Vec3.ZERO);
@@ -640,6 +647,27 @@ public class KidnapperPlayerComponent implements RoleComponent, ServerTickingCom
         }
         grantedTimedLayers = 0;
         syncIfNeeded();
+    }
+
+    /**
+     * 外部击杀行为已消耗绑匪一层护盾（如 {@code OnShieldBroken}）：
+     * 仅清理本组件临时护盾状态与残留 {@code timedArmorTicks}，不再二次扣减 {@code SREArmorPlayerComponent}，
+     * 避免绑匪原有永久护盾被重复扣除。
+     */
+    public void consumeTemporaryShieldOnExternalBreak() {
+        if (!hasShield && shieldTicks <= 0 && grantedTimedLayers <= 0) {
+            return;
+        }
+        hasShield = false;
+        shieldTicks = 0;
+        grantedArmorBaseline = 0;
+        grantedTimedLayers = 0;
+        if (player instanceof ServerPlayer serverPlayer) {
+            clearRemainingTimedArmorTicks(serverPlayer);
+        }
+        if (player != null) {
+            syncIfNeeded();
+        }
     }
 
     public boolean isUnderSedativeEffect() {

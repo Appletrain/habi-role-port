@@ -8,21 +8,26 @@ import com.habi.roleport.role.shop.PortShops;
 import io.wifi.starrailexpress.api.SRERole;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.event.AfterShieldAllowPlayerDeathWithKiller;
+import io.wifi.starrailexpress.event.AllowShootRevolverDrop;
+import io.wifi.starrailexpress.event.OnShieldBroken;
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
-import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import io.wifi.starrailexpress.util.TrueFalseResult;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 
-/** 绑匪事件处理：迷药左键使用、人质护盾后赎金/救援、攻击绑匪救走全部人质。 */
+import java.util.ArrayList;
+import java.util.List;
+
+/** 绑匪事件处理：迷药手帕使用、人质护盾后赎金/救援、对绑匪有效击杀行为（破盾/击杀）救走人质、射击被绑人质免掉枪。 */
 public final class KidnapperEventHandler {
     private KidnapperEventHandler() {}
 
     public static void register() {
         registerSedativeHandkerchief();
-        registerKidnapperHostageKillRule();
-        registerKidnapperRescueOnHit();
+        registerKidnapperKillAndHostageRules();
+        registerHostageNoRevolverDrop();
     }
 
     private static void registerSedativeHandkerchief() {
@@ -48,19 +53,33 @@ public final class KidnapperEventHandler {
         return ok ? InteractionResult.SUCCESS : InteractionResult.FAIL;
     }
 
-    private static void registerKidnapperHostageKillRule() {
+    private static void registerKidnapperKillAndHostageRules() {
+        // 1) 非杀手侧有效击杀行为打破绑匪护盾时，立即解救其控制的人质并结算救人费（不走原版 ALLOW_DAMAGE，避免左键轻击误解救）。
+        OnShieldBroken.EVENT.register((victim, killer) -> {
+            if (!(victim instanceof ServerPlayer kidnapperPlayer)
+                    || !(killer instanceof ServerPlayer attacker)) {
+                return;
+            }
+            rescueHostagesFromKidnapper(kidnapperPlayer, attacker, true);
+        });
+
+        // 2) 护盾后判死阶段：先处理非杀手侧对无盾/穿盾绑匪的击杀解救（不拦绑匪死亡），再处理命中人质本人的赎金/救援规则。
         AfterShieldAllowPlayerDeathWithKiller.EVENT.register((victim, killer, reason) -> {
-            if (!(victim instanceof ServerPlayer hostagePlayer)) {
+            if (!(victim instanceof ServerPlayer victimPlayer)) {
                 return true;
             }
-            KidnapperPlayerComponent hostage = PortComponents.KIDNAPPER.peek(hostagePlayer);
+            if (killer instanceof ServerPlayer killerPlayer && killerPlayer != victimPlayer) {
+                rescueHostagesFromKidnapper(victimPlayer, killerPlayer, false);
+            }
+
+            KidnapperPlayerComponent hostage = PortComponents.KIDNAPPER.peek(victimPlayer);
             if (hostage == null || !hostage.isUnderSedativeEffect()) {
                 return true;
             }
-            if (!(killer instanceof ServerPlayer killerPlayer) || killerPlayer == hostagePlayer) {
+            if (!(killer instanceof ServerPlayer killerPlayer) || killerPlayer == victimPlayer) {
                 return true;
             }
-            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(hostagePlayer.level());
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(victimPlayer.level());
             if (game == null || !game.isRunning()) {
                 return true;
             }
@@ -77,40 +96,72 @@ public final class KidnapperEventHandler {
         });
     }
 
-    private static void registerKidnapperRescueOnHit() {
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
-            if (!(entity instanceof ServerPlayer kidnapperPlayer) || kidnapperPlayer.level().isClientSide) {
-                return true;
+    private static void registerHostageNoRevolverDrop() {
+        AllowShootRevolverDrop.EVENT.register((shooter, target) -> {
+            if (!(shooter instanceof ServerPlayer serverShooter)
+                    || !(target instanceof ServerPlayer serverTarget)
+                    || serverShooter.level().isClientSide
+                    || serverShooter == serverTarget
+                    || serverShooter.level() != serverTarget.level()) {
+                return TrueFalseResult.PASS;
             }
-            if (!(source.getEntity() instanceof ServerPlayer attacker)
-                    || attacker == kidnapperPlayer
-                    || attacker.level() != kidnapperPlayer.level()) {
-                return true;
+            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(serverTarget.level());
+            if (game == null || !game.isRunning()) {
+                return TrueFalseResult.PASS;
             }
-            SREGameWorldComponent game = SREGameWorldComponent.KEY.get(kidnapperPlayer.level());
-            if (game == null || !game.isRunning() || !PlayerParticipation.isActive(attacker)) {
-                return true;
+            KidnapperPlayerComponent hostage = PortComponents.KIDNAPPER.peek(serverTarget);
+            if (hostage == null || !hostage.isUnderSedativeEffect()) {
+                return TrueFalseResult.PASS;
             }
-            if (isKillerSide(attacker) || kidnapperPlayer.getServer() == null) {
-                return true;
-            }
-            try {
-                for (ServerPlayer candidate : kidnapperPlayer.getServer().getPlayerList().getPlayers()) {
-                    KidnapperPlayerComponent hostageComp = PortComponents.KIDNAPPER.peek(candidate);
-                    if (hostageComp == null || !hostageComp.isUnderSedativeEffect()) {
-                        continue;
-                    }
-                    if (!kidnapperPlayer.getUUID().equals(hostageComp.getSedativeSource())) {
-                        continue;
-                    }
-                    hostageComp.chargeRescueFee();
-                    hostageComp.rescueBy(attacker);
-                }
-            } catch (RuntimeException t) {
-                HabiRolePort.LOGGER.warn("[kidnapper] rescue-on-hit handling error", t);
-            }
-            return true;
+            // 人质每 tick 与绑匪重合，非杀手侧开枪解救命中平民人质时豁免掉枪；杀手侧仍返回 PASS 保留原有枪械规则。
+            return isKillerSide(serverShooter) ? TrueFalseResult.PASS : TrueFalseResult.FALSE;
         });
+    }
+
+    private static void rescueHostagesFromKidnapper(
+            ServerPlayer kidnapperPlayer, ServerPlayer attacker, boolean shieldAlreadyConsumed) {
+        if (kidnapperPlayer.level().isClientSide
+                || attacker == kidnapperPlayer
+                || attacker.level() != kidnapperPlayer.level()
+                || kidnapperPlayer.getServer() == null) {
+            return;
+        }
+        SREGameWorldComponent game = SREGameWorldComponent.KEY.get(kidnapperPlayer.level());
+        if (game == null || !game.isRunning() || !PlayerParticipation.isActive(attacker)) {
+            return;
+        }
+        if (isKillerSide(attacker)) {
+            return;
+        }
+        try {
+            List<KidnapperPlayerComponent> hostages = new ArrayList<>();
+            for (ServerPlayer candidate : kidnapperPlayer.getServer().getPlayerList().getPlayers()) {
+                KidnapperPlayerComponent hostageComp = PortComponents.KIDNAPPER.peek(candidate);
+                if (hostageComp != null
+                        && hostageComp.isUnderSedativeEffect()
+                        && kidnapperPlayer.getUUID().equals(hostageComp.getSedativeSource())) {
+                    hostages.add(hostageComp);
+                }
+            }
+            if (hostages.isEmpty()) {
+                return;
+            }
+            if (shieldAlreadyConsumed) {
+                KidnapperPlayerComponent kidnapperComp = PortComponents.KIDNAPPER.peek(kidnapperPlayer);
+                if (kidnapperComp != null) {
+                    kidnapperComp.consumeTemporaryShieldOnExternalBreak();
+                }
+            }
+            for (KidnapperPlayerComponent hostageComp : hostages) {
+                if (!hostageComp.isUnderSedativeEffect()) {
+                    continue;
+                }
+                hostageComp.chargeRescueFee();
+                hostageComp.rescueBy(attacker);
+            }
+        } catch (RuntimeException t) {
+            HabiRolePort.LOGGER.warn("[kidnapper] rescue-on-kill-action handling error", t);
+        }
     }
 
     private static boolean isKillerSide(ServerPlayer player) {
