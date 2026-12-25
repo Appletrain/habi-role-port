@@ -276,10 +276,12 @@ public final class PortShops {
         };
     }
 
+    public static final int CORRUPT_COP_HANDCUFFS_PRICE = 100;
     public static final int CORRUPT_COP_SUPPRESSOR_PRICE = 150;
 
     public static List<ShopEntry> corruptCop() {
         return List.of(
+                new ShopEntry(ModItems.HANDCUFFS.getDefaultInstance(), CORRUPT_COP_HANDCUFFS_PRICE, ShopEntry.Type.TOOL),
                 new ShopEntry(ModItems.MASTER_KEY_P.getDefaultInstance(), 20, ShopEntry.Type.TOOL),
                 new ShopEntry(createSuppressorItem(), CORRUPT_COP_SUPPRESSOR_PRICE, ShopEntry.Type.TOOL) {
                     @Override

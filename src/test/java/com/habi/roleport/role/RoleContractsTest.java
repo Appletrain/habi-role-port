@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * 角色核心玩法与数值契约测试（门禁 2）：
- * 锁定黑警（150 金常驻可开关消音器 + 全链路禁手铐）与饕餮（仅消化 +60s、零刀杀/语音组死代码）的关键不变量。
+ * 锁定黑警（150 金常驻可开关消音器 + 100 金手铐/空手摘取/可见对局时间）与饕餮（仅消化 +60s、零刀杀/语音组死代码）的关键不变量。
  */
 class RoleContractsTest {
 
@@ -94,25 +94,46 @@ class RoleContractsTest {
     }
 
     @Test
-    void corruptCopHandcuffBanAndMixinHygieneHold() throws IOException {
+    void corruptCopHandcuffsTimerAndMixinHygieneHold() throws IOException {
+        assertEquals(100, PortShops.CORRUPT_COP_HANDCUFFS_PRICE);
         String shops = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/role/shop/PortShops.java"), StandardCharsets.UTF_8);
         int start = shops.indexOf("public static List<ShopEntry> corruptCop()");
         int end = shops.indexOf("public static List<ShopEntry> taotie()");
         assertTrue(start > 0 && end > start);
         String corruptCopShopBody = shops.substring(start, end);
-        assertFalse(corruptCopShopBody.contains("HANDCUFFS"),
-                "Corrupt Cop shop must not sell handcuffs");
+        assertTrue(corruptCopShopBody.contains("ModItems.HANDCUFFS")
+                        && corruptCopShopBody.contains("CORRUPT_COP_HANDCUFFS_PRICE"),
+                "Corrupt Cop shop must sell 100g handcuffs");
+
+        var corruptCopData = JsonParser.parseString(Files.readString(
+                Path.of("src/main/resources/data/habi_role_port/sre_roles/corrupt_cop.json"),
+                StandardCharsets.UTF_8)).getAsJsonObject();
+        var shopEntries = corruptCopData.getAsJsonObject("components")
+                .getAsJsonObject("starrailexpress:shop_catalog")
+                .getAsJsonArray("entries");
+        boolean hasHandcuffs100 = false;
+        for (var el : shopEntries) {
+            var entry = el.getAsJsonObject();
+            if ("noellesroles:handcuffs".equals(entry.get("item").getAsString())
+                    && entry.get("cost").getAsInt() == 100) {
+                hasHandcuffs100 = true;
+            }
+        }
+        assertTrue(hasHandcuffs100, "corrupt_cop.json shop_catalog must include noellesroles:handcuffs at cost 100");
 
         String events = Files.readString(
                 Path.of("src/main/java/com/habi/roleport/role/event/CorruptCopEventHandler.java"), StandardCharsets.UTF_8);
-        assertFalse(events.contains("HandCuffsItem") || events.toLowerCase().contains("handcuffremoval"),
-                "CorruptCopEventHandler must not allow removing handcuffs into Corrupt Cop inventory");
+        assertTrue(events.contains("registerCorruptCopHandcuffRemoval") && events.contains("removeHandcuffs("),
+                "CorruptCopEventHandler must support bare-hand handcuff removal into Corrupt Cop inventory");
 
         String roleSrc = Files.readString(
-                Path.of("src/main/java/com/habi/roleport/role/catalog/CorruptCopRole.java"), StandardCharsets.UTF_8);
-        assertTrue(roleSrc.contains("cantPickupItem") && roleSrc.contains("HANDCUFFS"),
-                "CorruptCopRole must block picking up handcuffs");
+                Path.of("src/main/java/com/habi/roleport/role/catalog/CorruptCopRole.java"), StandardCharsets.UTF_8)
+                .replace("\r\n", "\n");
+        assertFalse(roleSrc.contains("cantPickupItem") || roleSrc.contains("onPickUpItem") || roleSrc.contains("HANDCUFFS"),
+                "CorruptCopRole must not block picking up handcuffs");
+        assertTrue(roleSrc.contains("TMMRoles.CIVILIAN.getMaxSprintTime() * 2, // 体力上限为原来的两倍\n                true) {"),
+                "CorruptCopRole must enable canSeeTime (true)");
 
         var angler = JsonParser.parseString(Files.readString(
                 Path.of("src/main/resources/data/habi_role_port/sre_roles/angler.json"))).getAsJsonObject();
@@ -122,7 +143,8 @@ class RoleContractsTest {
         assertFalse(manifest.contains("cardinal-components"));
         assertTrue(manifest.contains("sre:role_bootstrap"));
         String rules = Files.readString(Path.of("src/main/java/com/habi/roleport/role/PortRoleRules.java"));
-        assertTrue(rules.contains("ALLOW_HANDCUFFS.register"));
+        assertFalse(rules.contains("ALLOW_HANDCUFFS"),
+                "PortRoleRules must not block Corrupt Cop from using handcuffs");
         assertTrue(rules.contains("item == TMMItems.CROWBAR && active(player, CorruptCopRole.INSTANCE) ? 10 * 20"));
         assertTrue(rules.contains("BEFORE_GUN_FIRE.register"));
         assertTrue(rules.contains("withSuppressedAudioAndVisuals()"));
@@ -202,8 +224,16 @@ class RoleContractsTest {
                             || taotieInfo.contains("用刀")
                             || taotieInfo.toLowerCase().contains("knife"),
                     langFile + " Taotie intro must not state stale +30s or knife-kill bonus");
+            assertFalse(json.has("message.habi_role_port.corrupt_cop.cannot_use_handcuffs"),
+                    langFile + " must not keep dead Corrupt Cop handcuff ban key");
             String corruptCopInfo = json.get("info.screen.roleid.corrupt_cop").getAsString();
-            assertTrue(corruptCopInfo.contains("150"), langFile + " Corrupt Cop intro must state 150g suppressor");
+            assertTrue(corruptCopInfo.contains("100") && corruptCopInfo.contains("150"),
+                    langFile + " Corrupt Cop intro must state 100g handcuffs and 150g suppressor");
+            assertFalse(corruptCopInfo.contains("不可见顶部剩余时间")
+                            || corruptCopInfo.contains("cannot see round timer")
+                            || corruptCopInfo.contains("无法购买")
+                            || corruptCopInfo.contains("cannot buy"),
+                    langFile + " Corrupt Cop intro must reflect visible round timer and handcuff support");
         }
     }
 

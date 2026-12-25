@@ -18,7 +18,6 @@ import io.wifi.starrailexpress.api.WorldInteractionRules;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.contract.combat.ItemCooldownModifierApi;
 import io.wifi.starrailexpress.contract.combat.WeaponCombatEvents;
-import io.wifi.starrailexpress.contract.combat.WeaponUsePredicates;
 import io.wifi.starrailexpress.contract.economy.EconomyEvents;
 import io.wifi.starrailexpress.contract.role.RoleBehaviorEvents;
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
@@ -41,13 +40,6 @@ final class PortRoleRules {
                 ctx.shooter().displayClientMessage(Component.translatable("message.habi_role_port.corrupt_cop.suppressed_shot")
                         .withStyle(ChatFormatting.DARK_GRAY), true);
             }
-        });
-        WeaponUsePredicates.ALLOW_HANDCUFFS.register((user, stack) -> {
-            if (user.isCreative() || !active(user, CorruptCopRole.INSTANCE)) return true;
-            if (!user.level().isClientSide) user.displayClientMessage(
-                    Component.translatable("message.habi_role_port.corrupt_cop.cannot_use_handcuffs")
-                            .withStyle(ChatFormatting.RED), true);
-            return false;
         });
         ItemCooldownModifierApi.MODIFY_COOLDOWN.register((player, item, ticks) ->
                 item == TMMItems.CROWBAR && active(player, CorruptCopRole.INSTANCE) ? 10 * 20 : ticks);

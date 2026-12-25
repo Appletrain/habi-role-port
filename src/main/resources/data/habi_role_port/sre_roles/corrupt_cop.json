@@ -8,6 +8,10 @@
     "starrailexpress:shop_catalog": {
       "entries": [
         {
+          "item": "noellesroles:handcuffs",
+          "cost": 100
+        },
+        {
           "item": "noellesroles:master_key_p",
           "cost": 20
         },
