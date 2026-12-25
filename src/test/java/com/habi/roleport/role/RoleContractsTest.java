@@ -129,6 +129,34 @@ class RoleContractsTest {
     }
 
     @Test
+    void corruptCopClearsAllDarknessAndBlindnessWithoutReapplying() throws IOException {
+        String comp = Files.readString(
+                Path.of("src/main/java/com/habi/roleport/role/component/corrupt_cop/CorruptCopPlayerComponent.java"),
+                StandardCharsets.UTF_8);
+        int start = comp.indexOf("private void handleDarknessAndBlindnessEffects()");
+        int end = comp.indexOf("@Override", start);
+        assertTrue(start > 0 && end > start);
+        String body = comp.substring(start, end);
+        assertTrue(body.contains("removeEffect(MobEffects.DARKNESS)"));
+        assertTrue(body.contains("removeEffect(MobEffects.BLINDNESS)"));
+        assertFalse(body.contains("addEffect("),
+                "CorruptCop darkness/blindness clearance must not reapply Darkness or Blindness");
+        for (String langFile : List.of("zh_cn.json", "en_us.json")) {
+            JsonObject json = JsonParser.parseString(Files.readString(
+                    Path.of("src/main/resources/assets/habi_role_port/lang/" + langFile),
+                    StandardCharsets.UTF_8)).getAsJsonObject();
+            String clearedMsg = json.get("message.habi_role_port.corrupt_cop.darkness_cleared").getAsString();
+            assertFalse(clearedMsg.contains("5秒") || clearedMsg.contains("5s"),
+                    langFile + " darkness_cleared message should match full removal");
+            for (String key : List.of("info.screen.roleid.corrupt_cop", "role.habi_role_port.corrupt_cop.intro")) {
+                String intro = json.get(key).getAsString();
+                assertFalse(intro.contains("超过5秒") || intro.contains("exceeding 5 seconds"),
+                        langFile + " " + key + " must not keep stale 5-second cap wording");
+            }
+        }
+    }
+
+    @Test
     void silencedMoodCannotRecoverAndLossIsDoubled() {
         assertEquals(0f, PortRoleRules.silencedMood(0f, 1f));
         assertEquals(0f, PortRoleRules.silencedMood(0.25f, 0.25f));

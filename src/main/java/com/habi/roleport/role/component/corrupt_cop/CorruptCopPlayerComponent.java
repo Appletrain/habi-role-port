@@ -29,7 +29,7 @@ import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 
 /** 黑警：存活 <= 总人数/5 时进入黑警时刻。 */
 public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingComponent {
-    private static final int MAX_DARKNESS_BLINDNESS_TICKS = 5 * 20;
+    private static final int DARKNESS_NOTICE_COOLDOWN_TICKS = 40;
 
     private final Player player;
     private boolean corruptCopMomentActive;
@@ -250,11 +250,10 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
             checkAndTriggerMoment(alive);
         }
 
-        darknessBlindnessCheckTimer++;
-        if (darknessBlindnessCheckTimer >= 20) {
-            darknessBlindnessCheckTimer = 0;
-            handleDarknessAndBlindnessEffects();
+        if (darknessBlindnessCheckTimer > 0) {
+            darknessBlindnessCheckTimer--;
         }
+        handleDarknessAndBlindnessEffects();
 
         if (corruptCopMomentActive) {
             visionCycleTimer++;
@@ -272,36 +271,10 @@ public class CorruptCopPlayerComponent implements RoleComponent, ServerTickingCo
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return;
         }
-        MobEffectInstance darknessEffect = serverPlayer.getEffect(MobEffects.DARKNESS);
-        MobEffectInstance blindnessEffect = serverPlayer.getEffect(MobEffects.BLINDNESS);
-        boolean hasDarkness = darknessEffect != null;
-        boolean hasBlindness = blindnessEffect != null;
-        if (!hasDarkness && !hasBlindness) {
-            return;
-        }
-        int darknessDuration = hasDarkness ? darknessEffect.getDuration() : 0;
-        int blindnessDuration = hasBlindness ? blindnessEffect.getDuration() : 0;
-        boolean capDarkness = hasDarkness && (darknessEffect.isInfiniteDuration() || darknessDuration > MAX_DARKNESS_BLINDNESS_TICKS);
-        boolean capBlindness = hasBlindness && (blindnessEffect.isInfiniteDuration() || blindnessDuration > MAX_DARKNESS_BLINDNESS_TICKS);
-        if (capDarkness || capBlindness) {
-            if (capDarkness) {
-                int amp = darknessEffect.getAmplifier();
-                boolean ambient = darknessEffect.isAmbient();
-                boolean visible = darknessEffect.isVisible();
-                boolean showIcon = darknessEffect.showIcon();
-                serverPlayer.removeEffect(MobEffects.DARKNESS);
-                serverPlayer.addEffect(new MobEffectInstance(
-                        MobEffects.DARKNESS, MAX_DARKNESS_BLINDNESS_TICKS, amp, ambient, visible, showIcon));
-            }
-            if (capBlindness) {
-                int amp = blindnessEffect.getAmplifier();
-                boolean ambient = blindnessEffect.isAmbient();
-                boolean visible = blindnessEffect.isVisible();
-                boolean showIcon = blindnessEffect.showIcon();
-                serverPlayer.removeEffect(MobEffects.BLINDNESS);
-                serverPlayer.addEffect(new MobEffectInstance(
-                        MobEffects.BLINDNESS, MAX_DARKNESS_BLINDNESS_TICKS, amp, ambient, visible, showIcon));
-            }
+        boolean clearedDarkness = serverPlayer.removeEffect(MobEffects.DARKNESS);
+        boolean clearedBlindness = serverPlayer.removeEffect(MobEffects.BLINDNESS);
+        if ((clearedDarkness || clearedBlindness) && darknessBlindnessCheckTimer <= 0) {
+            darknessBlindnessCheckTimer = DARKNESS_NOTICE_COOLDOWN_TICKS;
             serverPlayer.displayClientMessage(
                     Component.translatable("message.habi_role_port.corrupt_cop.darkness_cleared")
                             .withStyle(ChatFormatting.GREEN),
