@@ -6,6 +6,7 @@ import com.habi.roleport.role.catalog.WerewolfRole;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent;
 import com.habi.roleport.role.component.silencer.SilencedPlayerTracker;
+import com.habi.roleport.role.component.taotie.SwallowedPlayerComponent;
 import com.habi.roleport.voice.HabiRolePortVoicePlugin;
 import io.wifi.starrailexpress.cca.SREArmorPlayerComponent;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
@@ -29,6 +30,7 @@ public final class PortRoundLifecycleEvents {
         OnGameInitialized.EVENT.register(level -> {
             PortModifiers.clearRoundState(level);
             SilencedPlayerTracker.clearRound(level.getServer());
+            SwallowedPlayerComponent.clearAllSwallowedTracking();
             clearAllPlayerComponents(level);
             MoonDuelWorldComponent.end(level);
         });
@@ -61,6 +63,7 @@ public final class PortRoundLifecycleEvents {
         OnGameEnd.EVENT.register((level, game) -> {
             PortModifiers.clearRoundState(level);
             SilencedPlayerTracker.clearRound(level.getServer());
+            SwallowedPlayerComponent.clearAllSwallowedTracking();
             clearAllPlayerComponents(level);
             MoonDuelWorldComponent.end(level);
         });
@@ -72,12 +75,14 @@ public final class PortRoundLifecycleEvents {
         ServerTickEvents.END_SERVER_TICK.register(HabiRolePortVoicePlugin::refreshSnapshot);
         net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             ServerPlayer player = handler.player;
+            SwallowedPlayerComponent.clearSwallowedTracking(player.getUUID());
             if (PortComponents.ANT_MAN.peek(player) != null) PortComponents.ANT_MAN.remove(player);
             if (PortComponents.TAOTIE.peek(player) != null) PortComponents.TAOTIE.remove(player);
         });
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             HabiRolePortVoicePlugin.clearSnapshot();
             SilencedPlayerTracker.clearRound();
+            SwallowedPlayerComponent.clearAllSwallowedTracking();
         });
     }
 

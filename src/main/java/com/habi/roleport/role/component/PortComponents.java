@@ -72,6 +72,9 @@ public final class PortComponents {
     }
 
     public static void clear(Player player) {
+        if (player != null && player.level() != null && !player.level().isClientSide) {
+            SwallowedPlayerComponent.clearSwallowedTracking(player.getUUID());
+        }
         for (var slot : SLOTS) {
             if (slot.peek(player) != null) slot.remove(player);
         }

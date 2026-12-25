@@ -368,4 +368,44 @@ class RoleContractsTest {
             assertTrue(json.get("hud.habi_role_port.instant_killer.player_selection").getAsString().contains("50"));
         }
     }
+
+    @Test
+    void taotieSwallowedChatAndDeathVoiceChannelIsolationHold() throws IOException {
+        Path root = Path.of("src/main/java/com/habi/roleport");
+        String roleView = Files.readString(root.resolve("client/PortRoleView.java"), StandardCharsets.UTF_8);
+        assertTrue(roleView.contains("ChatHudRules.cantUseChatHud.add(PortRoleView::shouldHideChatHud)"),
+                "PortRoleView must register swallowed/sedated players in ChatHudRules.cantUseChatHud");
+        assertTrue(roleView.contains("HudVisibilityGate.Layer.CHAT"),
+                "PortRoleView must retain HudVisibilityGate.Layer.CHAT suppression");
+        assertTrue(roleView.contains("ClientReceiveMessageEvents.ALLOW_CHAT.register"),
+                "PortRoleView must drop incoming player chat while swallowed/sedated to prevent history leak");
+
+        String rules = Files.readString(root.resolve("role/PortRoleRules.java"), StandardCharsets.UTF_8);
+        assertTrue(rules.contains("WorldInteractionRules.registerDeathChannelOptOut(SwallowedPlayerComponent::isSwallowedById)"),
+                "PortRoleRules must opt swallowed players out of the spectator death voice channel");
+
+        String swallowed = Files.readString(
+                root.resolve("role/component/taotie/SwallowedPlayerComponent.java"), StandardCharsets.UTF_8);
+        int setStart = swallowed.indexOf("public void setSwallowed(");
+        int setEnd = swallowed.indexOf("public void release(");
+        assertTrue(setStart > 0 && setEnd > setStart);
+        String setBody = swallowed.substring(setStart, setEnd);
+        assertTrue(setBody.indexOf("syncServerTracking();") > 0
+                        && setBody.indexOf("sync();") < setBody.indexOf("GameType.SPECTATOR"),
+                "setSwallowed must update tracking and sync swallowed state before switching to SPECTATOR");
+        assertTrue(setBody.contains("leaveSpectatorVoice("),
+                "setSwallowed must leave spectator voice channel immediately");
+
+        int digestIdx = swallowed.indexOf("if (digestible && swallowedTicks >= DIGESTION_TIME)");
+        assertTrue(digestIdx > 0);
+        String digestBody = swallowed.substring(digestIdx);
+        assertTrue(digestBody.indexOf("syncServerTracking();") > 0
+                        && digestBody.indexOf("syncServerTracking();") < digestBody.indexOf("GameUtils.forceKillPlayer("),
+                "Digestion death must clear swallowed tracking before forceKillPlayer so true death joins spectator voice");
+
+        String lifecycle = Files.readString(
+                root.resolve("role/event/PortRoundLifecycleEvents.java"), StandardCharsets.UTF_8);
+        assertTrue(lifecycle.contains("SwallowedPlayerComponent.clearAllSwallowedTracking()")
+                && lifecycle.contains("SwallowedPlayerComponent.clearSwallowedTracking("));
+    }
 }

@@ -18,9 +18,11 @@ import io.wifi.starrailexpress.contract.client.HudVisibilityGate;
 import io.wifi.starrailexpress.contract.client.RoleViewEvents;
 import io.wifi.starrailexpress.event.client.OnRenderRoleName;
 import io.wifi.starrailexpress.game.GameUtils;
+import io.wifi.starrailexpress.rules.ChatHudRules;
 import io.wifi.starrailexpress.util.TrueFalseResult;
 import java.util.OptionalInt;
 import java.util.UUID;
+import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.ChatFormatting;
@@ -33,6 +35,8 @@ import net.minecraft.world.entity.player.Player;
 import org.agmas.noellesroles.init.ModEffects;
 
 public final class PortRoleView {
+    private static boolean chatHudRuleRegistered;
+
     private PortRoleView() {}
 
     public static void register() {
@@ -41,6 +45,12 @@ public final class PortRoleView {
                 ? ClientInputLockApi.LOCK_CHAT_INPUT | ClientInputLockApi.LOCK_INVENTORY_SCREEN : 0);
         RoleViewEvents.BLOCK_SCREEN.register(screen -> !PortClientScreens.isAllowedSystemScreen(screen)
                 && locked(Minecraft.getInstance().player));
+        if (!chatHudRuleRegistered) {
+            chatHudRuleRegistered = true;
+            ChatHudRules.cantUseChatHud.add(PortRoleView::shouldHideChatHud);
+            ClientReceiveMessageEvents.ALLOW_CHAT.register((message, signedMessage, sender, params, receptionTimestamp) ->
+                    shouldAllowIncomingChat(Minecraft.getInstance().player));
+        }
         HudVisibilityGate.register(layer -> layer == HudVisibilityGate.Layer.CHAT && locked(Minecraft.getInstance().player));
         HudVisibilityGate.register(layer -> layer == HudVisibilityGate.Layer.INSTINCT
                 && Minecraft.getInstance().player != null && PortComponents.isSwallowed(Minecraft.getInstance().player));
@@ -85,7 +95,15 @@ public final class PortRoleView {
         }
     }
 
-    private static boolean locked(LocalPlayer player) {
+    static boolean shouldHideChatHud(Player player) {
+        return locked(player);
+    }
+
+    static boolean shouldAllowIncomingChat(Player player) {
+        return !locked(player);
+    }
+
+    private static boolean locked(Player player) {
         if (player == null) return false;
         var hostage = PortComponents.KIDNAPPER.peek(player);
         return PortComponents.isSwallowed(player) || (hostage != null && hostage.isUnderSedativeEffect());

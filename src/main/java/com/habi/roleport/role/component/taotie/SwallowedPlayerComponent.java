@@ -20,12 +20,17 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.ladysnake.cca.api.v3.component.tick.ServerTickingComponent;
 
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** 被饕餮吞噬状态：同步给本人供客户端屏蔽聊天/视角/高亮使用。 */
 public class SwallowedPlayerComponent implements RoleComponent, ServerTickingComponent {
     public static final int DIGESTION_TIME = RoundTime.ticks(3, 0);
     public static final int COUNTDOWN_NOTICE_TICKS = RoundTime.ticks(0, 30);
+
+    /** 服务端权威的被吞噬玩家集合，供语音死亡频道过滤（WorldInteractionRules）安全查询。 */
+    private static final Set<UUID> ACTIVE_SWALLOWED_IDS = ConcurrentHashMap.newKeySet();
 
     private final Player player;
     private boolean isSwallowed;
@@ -35,6 +40,20 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
 
     public SwallowedPlayerComponent(Player player) {
         this.player = player;
+    }
+
+    public static boolean isSwallowedById(UUID playerId) {
+        return playerId != null && ACTIVE_SWALLOWED_IDS.contains(playerId);
+    }
+
+    public static void clearSwallowedTracking(UUID playerId) {
+        if (playerId != null) {
+            ACTIVE_SWALLOWED_IDS.remove(playerId);
+        }
+    }
+
+    public static void clearAllSwallowedTracking() {
+        ACTIVE_SWALLOWED_IDS.clear();
     }
 
     @Override
@@ -48,6 +67,7 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
         swallowedBy = null;
         swallowedTicks = 0;
         hasBeenDigested = false;
+        syncServerTracking();
         sync();
     }
 
@@ -61,7 +81,7 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
     }
 
     public void sync() {
-        if (!player.level().isClientSide) {
+        if (player != null && player.level() != null && !player.level().isClientSide) {
             PortComponents.sync(PortComponents.SWALLOWED, player);
         }
     }
@@ -79,7 +99,11 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
         swallowedBy = taotieUuid;
         swallowedTicks = 0;
         hasBeenDigested = false;
+        syncServerTracking();
+        // 先同步 swallowed 标志再切换旁观模式，避免客户端在旁观态切换瞬间出现一帧聊天/Tab 空窗。
+        sync();
         if (player instanceof ServerPlayer serverPlayer && player.level() instanceof ServerLevel world) {
+            leaveSpectatorVoice(serverPlayer.getUUID(), "swallow");
             serverPlayer.setGameMode(GameType.SPECTATOR);
             Player taotie = world.getPlayerByUUID(taotieUuid);
             if (taotie != null) {
@@ -93,7 +117,6 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
                 serverPlayer.setCamera(taotie);
             }
         }
-        sync();
     }
 
     public void release(Vec3 position) {
@@ -104,28 +127,27 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
         swallowedBy = null;
         swallowedTicks = 0;
         hasBeenDigested = false;
+        syncServerTracking();
         sync();
         if (player instanceof ServerPlayer serverPlayer && player.level() instanceof ServerLevel world) {
             serverPlayer.teleportTo(
                     world, position.x, position.y, position.z, serverPlayer.getYRot(), serverPlayer.getXRot());
             serverPlayer.setGameMode(GameType.ADVENTURE);
             serverPlayer.setCamera(serverPlayer);
-            try {
-                RoleVoiceService.leaveSpectators(serverPlayer.getUUID());
-            } catch (RuntimeException e) {
-                HabiRolePort.LOGGER.warn("[taotie] RoleVoiceService.leaveSpectators failed on release", e);
-            }
+            leaveSpectatorVoice(serverPlayer.getUUID(), "release");
         }
     }
 
     public void clearAfterDeath() {
         if (!isSwallowed) {
+            syncServerTracking();
             return;
         }
         isSwallowed = false;
         swallowedBy = null;
         swallowedTicks = 0;
         hasBeenDigested = false;
+        syncServerTracking();
         if (player instanceof ServerPlayer serverPlayer) {
             serverPlayer.setCamera(serverPlayer);
         }
@@ -177,6 +199,8 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
             isSwallowed = false;
             swallowedBy = null;
             swallowedTicks = 0;
+            // 必须在 forceKillPlayer 之前移除吞噬追踪，确保真死后能正常加入死亡语音频道。
+            syncServerTracking();
             sync();
 
             // 必须先脱离旁观态并复位视角，GameMode.killPlayer 才会走完整死亡广播/掉落/死人语音/回放。
@@ -188,6 +212,25 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
         }
     }
 
+    private void syncServerTracking() {
+        if (player == null || player.level() == null || player.level().isClientSide) {
+            return;
+        }
+        if (isSwallowed) {
+            ACTIVE_SWALLOWED_IDS.add(player.getUUID());
+        } else {
+            ACTIVE_SWALLOWED_IDS.remove(player.getUUID());
+        }
+    }
+
+    private static void leaveSpectatorVoice(UUID playerId, String phase) {
+        try {
+            RoleVoiceService.leaveSpectators(playerId);
+        } catch (RuntimeException e) {
+            HabiRolePort.LOGGER.warn("[taotie] RoleVoiceService.leaveSpectators failed on {}", phase, e);
+        }
+    }
+
     @Override
     public void writeToNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         writeToSyncNbt(tag, registryLookup);
@@ -196,6 +239,7 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
     @Override
     public void readFromNbt(CompoundTag tag, HolderLookup.Provider registryLookup) {
         readFromSyncNbt(tag, registryLookup);
+        syncServerTracking();
     }
 
     @Override

@@ -9,10 +9,12 @@ import com.habi.roleport.role.catalog.WerewolfRole;
 import com.habi.roleport.role.component.PortComponents;
 import com.habi.roleport.role.component.moon_duel.MoonDuelWorldComponent;
 import com.habi.roleport.role.component.silencer.SilencedPlayerTracker;
+import com.habi.roleport.role.component.taotie.SwallowedPlayerComponent;
 import com.habi.roleport.role.shop.InstantEffectShopItems;
 import com.habitrain.core.api.role.v3.EntitySoundSuppressionApi;
 import com.habitrain.core.api.role.v3.MechanicIds;
 import io.wifi.starrailexpress.api.SRERole;
+import io.wifi.starrailexpress.api.WorldInteractionRules;
 import io.wifi.starrailexpress.cca.SREGameWorldComponent;
 import io.wifi.starrailexpress.contract.combat.ItemCooldownModifierApi;
 import io.wifi.starrailexpress.contract.combat.WeaponCombatEvents;
@@ -67,6 +69,7 @@ final class PortRoleRules {
         });
         RoleBehaviorEvents.BLOCK_SPECTATOR_TELEPORT.register(player -> PortComponents.isSwallowed(player)
                 || PortModifiers.isPlayerPendingInsurgentRevive(player.getUUID()));
+        WorldInteractionRules.registerDeathChannelOptOut(SwallowedPlayerComponent::isSwallowedById);
         RoleBehaviorEvents.REVOLVER_PICKUP.register((player, allowed) -> {
             if (!active(player, WerewolfRole.INSTANCE)) return allowed;
             var state = PortComponents.WEREWOLF.peek(player);
