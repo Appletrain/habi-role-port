@@ -17,6 +17,36 @@ import static org.junit.jupiter.api.Assertions.*;
 class ConcussionFakeBodyContractTest {
 
     @Test
+    void concussionConsumesVoodooAfterFirstHitDecisionAndBeforeRoleChange() throws IOException {
+        List<String> steps = new ArrayList<>();
+        try (var in = getClass().getClassLoader().getResourceAsStream("com/habi/roleport/modifier/PortModifiers.class")) {
+            assertNotNull(in);
+            new ClassReader(in).accept(new ClassVisitor(Opcodes.ASM9) {
+                @Override public MethodVisitor visitMethod(int access, String name, String desc,
+                                                           String signature, String[] exceptions) {
+                    if (!name.equals("handleConcussion")) return null;
+                    return new MethodVisitor(Opcodes.ASM9) {
+                        @Override public void visitFieldInsn(int opcode, String owner, String field, String descriptor) {
+                            if (opcode == Opcodes.GETSTATIC && field.equals("VOODOO")) steps.add("voodoo");
+                        }
+                        @Override public void visitMethodInsn(int opcode, String owner, String method,
+                                                              String descriptor, boolean isInterface) {
+                            if (owner.equals("java/util/Set") && method.equals("add")) steps.add("mark");
+                            if (owner.endsWith("/VoodooDeathHandler") && method.equals("triggerBoundKill")) {
+                                assertEquals("(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/player/Player;)V",
+                                        descriptor);
+                                steps.add("curse");
+                            }
+                            if (method.equals("changeRole")) steps.add("amnesiac");
+                        }
+                    };
+                }
+            }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }
+        assertEquals(List.of("mark", "mark", "voodoo", "curse", "amnesiac"), steps);
+    }
+
+    @Test
     void concussionRulesGuardBothServerTickAndSync() throws IOException {
         String rules = Files.readString(Path.of("src/main/java/com/habi/roleport/role/PortRoleRules.java"));
         assertTrue(rules.contains("KEEP_FAKE_BODY.register(PortModifiers::isConcussionDown)"));

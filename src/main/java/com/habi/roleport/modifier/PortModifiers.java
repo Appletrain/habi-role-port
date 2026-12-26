@@ -39,6 +39,7 @@ import net.minecraft.world.phys.Vec3;
 import org.agmas.harpymodloader.component.WorldModifierComponent;
 import org.agmas.harpymodloader.modifiers.HMLModifiers;
 import org.agmas.harpymodloader.modifiers.SREModifier;
+import org.agmas.noellesroles.game.roles.innocence.voodoo.VoodooDeathHandler;
 import org.agmas.noellesroles.game.roles.killer.insane_killer.InsaneKillerPlayerComponent;
 import org.agmas.noellesroles.init.ModItems;
 import org.agmas.noellesroles.packet.ToggleInsaneSkillC2SPacket;
@@ -179,10 +180,10 @@ public final class PortModifiers {
         // 统一挂载在 AfterShieldAllowPlayerDeathWithKiller（GameMode.killPlayer 无论有无 killer 均触发），
         // 排在绑匪人质救援/赎金、德古拉血仆替死、梦者随机护盾与起义军之后作最后一道保命判定。
         AfterShieldAllowPlayerDeathWithKiller.EVENT.register(
-                (player, killer, deathReason) -> handleConcussion(player));
+                (player, killer, deathReason) -> handleConcussion(player, killer));
     }
 
-    private static boolean handleConcussion(Player victim) {
+    private static boolean handleConcussion(Player victim, Player killer) {
         if (!(victim instanceof ServerPlayer sp) || sp.level().isClientSide) {
             return true;
         }
@@ -224,6 +225,10 @@ public final class PortModifiers {
 
         CONCUSSION_TRIGGERED.add(sp.getUUID());
         CONCUSSION_DOWN.add(sp.getUUID());
+        // 脑震荡会取消死亡事件，必须在失忆转职清除巫毒组件前结算一次。
+        if (victimRole == ModRoles.VOODOO) {
+            VoodooDeathHandler.triggerBoundKill(sp, killer);
+        }
         final int downTicks = 60 * 20;
         final int fullSilenceTicks = 120 * 20;
 
