@@ -42,6 +42,19 @@ class RoleContractsTest {
     }
 
     @Test
+    void taotieSynchronizesCaptivityBeforeCameraModeWithoutChangingGlobalSurvival() throws IOException {
+        Path root = Path.of("src/main/java/com/habi/roleport/role");
+        String rules = Files.readString(root.resolve("PortRoleRules.java"));
+        assertTrue(rules.contains("registerSwallowed(PortComponents::isSwallowed)"));
+        assertFalse(rules.contains("IS_STASHED.register(PortComponents::isSwallowed)"));
+        String state = Files.readString(root.resolve("component/taotie/SwallowedPlayerComponent.java"));
+        int sync = state.indexOf("SWALLOWED.syncWith(");
+        assertTrue(sync >= 0 && sync < state.indexOf("setGameMode(GameType.SPECTATOR)"));
+        assertTrue(state.contains("SwallowEvents.entered") && state.contains("SwallowEvents.released"));
+        assertTrue(state.contains("SwallowEvents.digested"));
+    }
+
+    @Test
     void taotieAddsSixtySecondsStrictlyOnDigestionOnly() {
         assertEquals(60 * 20, TaotieHandler.DIGESTION_TIME_BONUS_TICKS);
         assertEquals(1200, TaotieHandler.resolveEliminationTimeBonusTicks(TaotieHandler.DIGESTED_REASON));

@@ -1,5 +1,6 @@
 package com.habi.roleport.role;
 
+import io.wifi.starrailexpress.api.SwallowEvents;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.modifier.PortModifiers;
 import com.habi.roleport.role.catalog.CorruptCopRole;
@@ -54,6 +55,7 @@ final class PortRoleRules {
             return new EconomyEvents.ShopPurchaseVerdict.AllowInstantEffect(
                     offer.finalPrice(), activate, offer.postPurchaseCooldownTicks());
         });
+        SwallowEvents.registerSwallowed(PortComponents::isSwallowed);
         RoleBehaviorEvents.KEEP_FAKE_BODY.register(PortModifiers::isConcussionDown);
         RoleBehaviorEvents.LOCK_INVENTORY.register(player -> {
             var state = PortComponents.VAMPIRE.peek(player);

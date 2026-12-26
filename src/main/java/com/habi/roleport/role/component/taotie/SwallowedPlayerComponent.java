@@ -1,5 +1,6 @@
 package com.habi.roleport.role.component.taotie;
 
+import io.wifi.starrailexpress.api.SwallowEvents;
 import io.wifi.starrailexpress.contract.match.PlayerParticipation;
 import com.habi.roleport.HabiRolePort;
 import com.habi.roleport.role.component.PortComponents;
@@ -103,6 +104,9 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
         // 先同步 swallowed 标志再切换旁观模式，避免客户端在旁观态切换瞬间出现一帧聊天/Tab 空窗。
         sync();
         if (player instanceof ServerPlayer serverPlayer && player.level() instanceof ServerLevel world) {
+            // sync() only marks sparse slots dirty. Send the flag before the mode packet.
+            PortComponents.SWALLOWED.syncWith(serverPlayer, serverPlayer.asComponentProvider());
+            SwallowEvents.entered(serverPlayer, taotieUuid);
             leaveSpectatorVoice(serverPlayer.getUUID(), "swallow");
             serverPlayer.setGameMode(GameType.SPECTATOR);
             Player taotie = world.getPlayerByUUID(taotieUuid);
@@ -123,19 +127,21 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
         if (!isSwallowed) {
             return;
         }
+        UUID host = swallowedBy;
         isSwallowed = false;
         swallowedBy = null;
         swallowedTicks = 0;
         hasBeenDigested = false;
         syncServerTracking();
-        sync();
         if (player instanceof ServerPlayer serverPlayer && player.level() instanceof ServerLevel world) {
             serverPlayer.teleportTo(
                     world, position.x, position.y, position.z, serverPlayer.getYRot(), serverPlayer.getXRot());
             serverPlayer.setGameMode(GameType.ADVENTURE);
             serverPlayer.setCamera(serverPlayer);
             leaveSpectatorVoice(serverPlayer.getUUID(), "release");
+            SwallowEvents.released(serverPlayer, host);
         }
+        sync();
     }
 
     public void clearAfterDeath() {
@@ -143,12 +149,14 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
             syncServerTracking();
             return;
         }
+        UUID host = swallowedBy;
         isSwallowed = false;
         swallowedBy = null;
         swallowedTicks = 0;
         hasBeenDigested = false;
         syncServerTracking();
         if (player instanceof ServerPlayer serverPlayer) {
+            SwallowEvents.digested(serverPlayer, host);
             serverPlayer.setCamera(serverPlayer);
         }
         sync();
@@ -196,6 +204,7 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
         }
         if (digestible && swallowedTicks >= DIGESTION_TIME) {
             hasBeenDigested = true;
+            UUID host = swallowedBy;
             isSwallowed = false;
             swallowedBy = null;
             swallowedTicks = 0;
@@ -207,6 +216,7 @@ public class SwallowedPlayerComponent implements RoleComponent, ServerTickingCom
             sp.setCamera(sp);
             sp.setGameMode(GameType.ADVENTURE);
             PortComponents.TAOTIE.get(taotie).removeSwallowedPlayer(sp);
+            SwallowEvents.digested(sp, host);
             GameUtils.forceKillPlayer(sp, false, taotie, TaotieHandler.DIGESTED_REASON);
             taotie.playSound(SoundEvents.PLAYER_BURP, 1.0F, 1.0F);
         }
